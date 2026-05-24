@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>Análise Energética · Adães, Barcelos</title>
+
+<!-- Social share (Open Graph + Twitter) -->
+<!-- IMPORTANT: ajusta og:url e og:image para o domínio final (ex.: consumo-adaes.netlify.app) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Análise de Autoconsumo Solar · Casa em Adães, Barcelos">
+<meta property="og:description" content="Dados reais E-Redes (12 meses) e preços OMIE. 8 painéis é o ótimo, payback ~10 anos, e mudar de tarifário poupa ~168 €/ano. Baterias não compensam.">
+<meta property="og:image" content="https://consumo-adaes.netlify.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://consumo-adaes.netlify.app/">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:site_name" content="Análise Energética Adães">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Análise de Autoconsumo Solar · Casa em Adães, Barcelos">
+<meta name="twitter:description" content="Dados reais E-Redes (12 meses) e preços OMIE. 8 painéis é o ótimo, payback ~10 anos, baterias não compensam.">
+<meta name="twitter:image" content="https://consumo-adaes.netlify.app/og-image.png">
+<meta name="description" content="Análise de autoconsumo solar para uma casa em Adães, Barcelos, a partir de dados reais de consumo E-Redes e preços OMIE.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Spline+Sans+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
+<style>
+  :root{
+    color-scheme: light only;
+    --sun:#F5A623; --sun-deep:#E8870B; --ink:#1A1A2E; --ink-soft:#2D2D44;
+    --paper:#FBF7F0; --paper-2:#F3ECDF; --line:#E0D5C2; --grid:rgba(26,26,46,.08);
+    --green:#3A8C5F; --red:#C0392B; --blue:#2C6E9B; --muted:#6B6452;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;background:#FBF7F0;color:#1A1A2E}
+  body{
+    font-family:'Space Grotesk',sans-serif;background:#FBF7F0;color:#1A1A2E;
+    min-height:100vh;
+    line-height:1.6;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(circle at 1px 1px, rgba(26,26,46,.04) 1px, transparent 0);
+    background-size:24px 24px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header{padding:80px 0 60px;border-bottom:2px solid var(--ink);position:relative;overflow:hidden;background:#FBF7F0}
+  .sun-mark{position:absolute;top:40px;right:-40px;width:260px;height:260px;opacity:.12;
+    background:radial-gradient(circle, var(--sun) 30%, transparent 70%);border-radius:50%;filter:blur(8px)}
+  .eyebrow{font-family:'Spline Sans Mono',monospace;font-size:13px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--sun-deep);font-weight:600;margin-bottom:18px}
+  h1{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(38px,7vw,72px);
+    line-height:.98;letter-spacing:-.02em;margin-bottom:20px;color:#1A1A2E}
+  h1 em{font-style:italic;color:var(--sun-deep)}
+  .sub{font-size:clamp(16px,2.2vw,20px);color:#2D2D44;max-width:640px}
+  .meta{margin-top:32px;display:flex;flex-wrap:wrap;gap:28px;font-family:'Spline Sans Mono',monospace;font-size:13px}
+  .meta div span{display:block;color:#6B6452;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .meta div b{font-size:15px;color:#1A1A2E}
+  .verdict{background:var(--ink);color:var(--paper);padding:36px 0}
+  .verdict .wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+  .verdict-badge{font-family:'Spline Sans Mono',monospace;font-size:12px;letter-spacing:.15em;
+    text-transform:uppercase;padding:6px 14px;border-radius:30px;background:var(--sun);color:var(--ink);font-weight:600;white-space:nowrap}
+  .verdict p{font-size:clamp(17px,2.4vw,21px);max-width:760px}
+  .verdict p b{color:var(--sun)}
+  section{padding:64px 0;border-bottom:1px solid var(--line);background:#FBF7F0;scroll-margin-top:56px}
+  .sec-num{font-family:'Spline Sans Mono',monospace;color:var(--sun-deep);font-size:13px;letter-spacing:.1em;margin-bottom:10px}
+  h2{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(26px,4vw,40px);line-height:1.05;
+    letter-spacing:-.01em;margin-bottom:18px;max-width:760px;color:#1A1A2E}
+  .lead{font-size:17px;color:var(--ink-soft);max-width:680px;margin-bottom:32px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:2px;
+    background:var(--ink);border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin:28px 0}
+  .stat{background:var(--paper);padding:24px 22px}
+  .stat .v{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(28px,4vw,40px);line-height:1;color:var(--ink)}
+  .stat .v.sun{color:var(--sun-deep)} .stat .v.red{color:var(--red)} .stat .v.green{color:var(--green)}
+  .stat .l{font-family:'Spline Sans Mono',monospace;font-size:11.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);margin-top:8px;line-height:1.4}
+  .card{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:26px;margin:24px 0;
+    box-shadow:6px 6px 0 rgba(26,26,46,.1)}
+  .card h3{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;margin-bottom:4px;color:#1A1A2E}
+  .card .cap{font-size:13px;color:var(--muted);margin-bottom:20px}
+  .chart-box{position:relative;height:320px}
+  .drill-bar{display:flex;align-items:center;gap:10px;margin:4px 0 14px;flex-wrap:wrap}
+  .drill-btn{font-family:'Spline Sans Mono',monospace;font-size:12px;font-weight:600;
+    border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);
+    padding:6px 12px;border-radius:30px;cursor:pointer;transition:all .15s;letter-spacing:.03em}
+  .drill-btn:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+  .drill-btn:disabled{opacity:.3;cursor:default}
+  .drill-nav{padding:6px 14px;font-size:16px;line-height:1}
+  #drill-title{font-family:'Fraunces',serif;font-weight:600;font-size:18px;color:#1A1A2E;flex:1;text-align:center;min-width:120px}
+  .chart-box.tall{height:360px}
+  .callout{display:flex;gap:16px;padding:22px 24px;border-radius:12px;margin:24px 0;align-items:flex-start}
+  .callout.warn{background:#FCEEE9;border-left:4px solid var(--red)}
+  .callout.good{background:#EAF4EE;border-left:4px solid var(--green)}
+  .callout.note{background:var(--paper-2);border-left:4px solid var(--sun-deep)}
+  .callout .ic{font-size:22px;line-height:1.2}
+  .callout p{font-size:15px;color:#1A1A2E}
+  .callout b{font-weight:600}
+  table{width:100%;border-collapse:collapse;margin:24px 0;font-size:14.5px}
+  th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);color:#1A1A2E}
+  th{font-family:'Spline Sans Mono',monospace;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);font-weight:500}
+  td b{font-weight:600}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;font-size:11px;font-family:'Spline Sans Mono',monospace;padding:2px 9px;border-radius:20px;font-weight:600}
+  .tag.y{background:#FCEEE9;color:var(--red)} .tag.g{background:#EAF4EE;color:var(--green)}
+  .steps{counter-reset:s;margin:24px 0}
+  .step{counter-increment:s;display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border:none}
+  .step::before{content:counter(s);font-family:'Fraunces',serif;font-weight:900;font-size:24px;color:var(--sun-deep);min-width:36px}
+  .step h4{font-size:16px;font-weight:600;margin-bottom:4px;color:#1A1A2E}
+  .step p{font-size:14.5px;color:var(--ink-soft)}
+  footer{padding:50px 0 70px;text-align:center;background:#FBF7F0}
+  /* Sticky nav */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(251,247,240,.92);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line)}
+  .nav-inner{max-width:1080px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;
+    padding:10px 16px;scrollbar-width:none;-ms-overflow-style:none}
+  .nav-inner::-webkit-scrollbar{display:none}
+  .nav a{font-family:'Spline Sans Mono',monospace;font-size:12px;letter-spacing:.04em;
+    text-transform:uppercase;color:#6B6452;text-decoration:none;white-space:nowrap;
+    padding:7px 13px;border-radius:30px;transition:all .2s;font-weight:500}
+  .nav a:hover{color:#1A1A2E;background:var(--paper-2)}
+  .nav a.active{color:#FBF7F0;background:#1A1A2E}
+  footer p{font-size:13px;color:var(--muted);font-family:'Spline Sans Mono',monospace}
+  .disclaimer{font-size:12px;color:var(--muted);max-width:680px;margin:20px auto 0;line-height:1.6}
+  @media(max-width:640px){header{padding:54px 0 40px}.verdict .wrap{flex-direction:column}.chart-box{height:260px}}
+  /* Force light appearance even if device is in dark mode */
+  @media (prefers-color-scheme: dark){
+    html,body,header,section,footer{background:#FBF7F0 !important}
+    .nav{background:rgba(251,247,240,.92) !important}
+    .nav a{color:#6B6452 !important}
+    .nav a.active{color:#FBF7F0 !important;background:#1A1A2E !important}
+    .drill-btn{background:#FBF7F0 !important;color:#1A1A2E !important;border-color:#1A1A2E !important}
+    #drill-title{color:#1A1A2E !important}
+    h1,h2,.card h3,.step h4,td,.callout p,.meta div b{color:#1A1A2E !important}
+    .sub,.lead,.step p{color:#2D2D44 !important}
+    .meta div span,.card .cap,.meta{color:#6B6452 !important}
+    .stat{background:#FBF7F0 !important}
+    .card{background:#FBF7F0 !important}
+    .verdict{background:#1A1A2E !important}
+    .verdict p{color:#FBF7F0 !important}
+    h1 em,.eyebrow,.sec-num{color:#E8870B !important}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#consumo" data-sec="consumo">01 Consumo</a>
+    <a href="#desencontro" data-sec="desencontro">02 Desencontro</a>
+    <a href="#conta" data-sec="conta">03 Conta</a>
+    <a href="#tarifa" data-sec="tarifa">04 Tarifa</a>
+    <a href="#paineis" data-sec="paineis">05 Painéis</a>
+    <a href="#baterias" data-sec="baterias">06 Baterias</a>
+    <a href="#recomendacao" data-sec="recomendacao">07 Recomendação</a>
+  </div>
+</nav>
+
+<header>
+  <div class="sun-mark"></div>
+  <div class="wrap">
+    <div class="eyebrow">Análise de Autoconsumo Solar · Sundeals 20262902</div>
+    <h1>A casa de Adães<br>vista pela <em>luz</em>.</h1>
+    <p class="sub">Análise rigorosa do consumo real (E‑Redes, 1 ano completo, leituras de 15 em 15 min) cruzada com a proposta de 4 painéis AIKO + microinversores Enphase. Só os números reais.</p>
+    <div class="meta">
+      <div><span>Morada</span><b>Rua das Regadas 609, Adães</b></div>
+      <div><span>Dados</span><b>Abr 2025 – Mar 2026</b></div>
+      <div><span>Leituras</span><b>35.040 reais</b></div>
+    </div>
+  </div>
+</header>
+
+<div class="verdict">
+  <div class="wrap">
+    <span class="verdict-badge">Veredito</span>
+    <p>Os painéis pagam‑se em <b>~10 anos</b>; mais painéis (6–8) rendem mais por euro que os 4 da proposta. As <b>baterias não compensam</b> (≈47 anos só a bateria) por causa do desencontro sazonal. A poupança mais fácil é <b>mudar de tarifário</b>: o fixo da Galp custou ~168 €/ano mais que um indexado. <b>Aviso:</b> 8 dos 12 meses foram sem aquecimento — o consumo futuro será maior e melhora o caso solar.</p>
+  </div>
+</div>
+
+<!-- 1. CONSUMO -->
+<section id="consumo">
+  <div class="wrap">
+    <div class="sec-num">01 — O CONSUMO REAL</div>
+    <h2>O consumo é fortemente sazonal: alto no frio, baixo no calor</h2>
+    <p class="lead">Cada ponto abaixo é um dia real. O padrão é inequívoco: <b>~3 kWh/dia de maio a dezembro</b> (casa sem aquecimento ligado), e um <b>degrau abrupto a 3 de janeiro</b> para ~33 kWh/dia, que depois desce gradualmente até ~15 kWh/dia em março à medida que o tempo aquece. <b>Confirmado pelo proprietário: foi o aquecimento elétrico.</b> O mesmo padrão já tinha surgido em 1–6 de abril de 2025.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="v">3.560</div><div class="l">kWh · consumo real 12 meses</div></div>
+      <div class="stat"><div class="v red">~30</div><div class="l">kWh/dia · pico de inverno</div></div>
+      <div class="stat"><div class="v green">~3</div><div class="l">kWh/dia · vale de verão</div></div>
+      <div class="stat"><div class="v sun">≈ 10×</div><div class="l">amplitude inverno/verão</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Consumo real — explorável</h3>
+      <div class="cap">Dados reais E‑Redes. Toca numa barra para ver o detalhe: ano → mês → dia. Usa as setas para navegar.</div>
+      <div class="drill-bar">
+        <button id="drill-back" class="drill-btn" aria-label="Voltar">←&nbsp;Voltar</button>
+        <button id="drill-prev" class="drill-btn drill-nav" aria-label="Anterior">‹</button>
+        <span id="drill-title">Ano (12 meses)</span>
+        <button id="drill-next" class="drill-btn drill-nav" aria-label="Seguinte">›</button>
+      </div>
+      <div class="chart-box tall"><canvas id="chart-daily"></canvas></div>
+    </div>
+
+    <div class="callout note">
+      <div class="ic">🌡️</div>
+      <p><b>Diagnóstico (confirmado):</b> a partir de 3 de janeiro instalou‑se uma carga de fundo permanente de ~1 kW, ativa 24h e em todos os dias da semana, com picos à noite (madrugada e 22h–24h). É o perfil típico de aquecimento elétrico resistivo. Como desce com o tempo mais ameno (34→15 kWh/dia de jan a mar), há também componente termostática. É precisamente no inverno — quando o sol rende menos — que esta casa mais consome.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SAZONALIDADE -->
+<section id="desencontro">
+  <div class="wrap">
+    <div class="sec-num">02 — O DESENCONTRO</div>
+    <h2>Produz‑se quando não se gasta, gasta‑se quando não se produz</h2>
+    <p class="lead">Sobrepondo consumo real e produção solar estimada mês a mês, o problema salta à vista. No verão (Mai–Ago) o sol produz <b>3–4× mais</b> do que a casa consome — esse excedente vai todo para a rede. No inverno (Jan–Mar) a casa consome <b>4–7× mais</b> do que o sol consegue produzir.</p>
+
+    <div class="card">
+      <h3>Consumo real vs. produção solar, mês a mês</h3>
+      <div class="cap">Barras escuras = consumo real medido. Barras amarelas = produção estimada (1,92 kWp, NW Portugal). Verde = parte da produção realmente aproveitada na casa.</div>
+      <div class="chart-box tall"><canvas id="chart-monthly"></canvas></div>
+    </div>
+
+    <div class="callout warn">
+      <div class="ic">⚖️</div>
+      <p><b>O número que importa:</b> só <b>~32% da energia produzida</b> é usada na própria casa. Os restantes <b>~1.900 kWh/ano</b> são exportados para a rede a ~0,05 €/kWh, em vez de pouparem energia a ~0,18 €/kWh. Sem bateria, esta é a realidade.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ECONOMIA -->
+<section id="conta">
+  <div class="wrap">
+    <div class="sec-num">03 — A CONTA REAL</div>
+    <h2>Retorno em ~9–10 anos</h2>
+    <p class="lead">Com autoconsumo de ~32%, a poupança real anual ronda os <b>254 €</b> — não os números otimistas que um simulador de vendedor mostraria. Continua a ser um investimento positivo (os painéis duram 25+ anos), mas o payback é o dobro do de um caso "ideal".</p>
+
+    <table>
+      <thead><tr><th>Indicador</th><th>Valor</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Investimento (proposta Sundeals)</td><td><b>2.405 €</b></td><td>1.990 € sistema + 415 € Envoy, c/ IVA</td></tr>
+        <tr><td>Produção anual estimada</td><td>2.784 kWh</td><td>1,92 kWp × ~1.450 kWh/kWp</td></tr>
+        <tr><td>Autoconsumo (usado em casa)</td><td><b>884 kWh</b></td><td>só 32% <span class="tag y">baixo</span></td></tr>
+        <tr><td>Excedente p/ rede</td><td>1.900 kWh</td><td>vendido a ~0,05 € <span class="tag y">desperdício de valor</span></td></tr>
+        <tr><td>Poupança anual</td><td><b>~254 €/ano</b></td><td>159 € autoconsumo + 95 € venda</td></tr>
+        <tr><td>Retorno simples</td><td><b>~9,5 anos</b></td><td>aceitável, não brilhante</td></tr>
+        <tr><td>Cobertura da fatura</td><td>~25%</td><td>limitada pela sazonalidade</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout note">
+      <div class="ic">🔁</div>
+      <p><b>Correção honesta:</b> uma análise inicial assumiu o consumo de inverno como constante o ano todo, o que dava um payback irrealista de ~5 anos. Com os dados reais mês a mês, o valor correto é <b>~9,5 anos</b>. A diferença é toda explicada pela sazonalidade.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TARIFA -->
+<section id="tarifa">
+  <div class="wrap">
+    <div class="sec-num">04 — TARIFA: FIXO vs. INDEXADO</div>
+    <h2>A Galp (fixo) custou ~28% mais do que o indexado teria custado</h2>
+    <p class="lead">A fatura atual da Galp tem <b>preço fixo</b> (Vazio 0,151 €/kWh, Fora‑Vazio 0,215 €/kWh, acesso incluído). Comparando com a <b>Ibelectra Solução Família</b> — indexada ao OMIE — usando o consumo real de cada mês e os <b>preços OMIE reais</b> (descarregados dos ficheiros oficiais do mercado), a diferença é de <b>~168 € no ano</b>. Mas atenção: a poupança não é uniforme — concentra‑se brutalmente em fevereiro.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="v red">608 €</div><div class="l">energia · Galp (12m, s/IVA)</div></div>
+      <div class="stat"><div class="v green">440 €</div><div class="l">energia · Ibelectra (OMIE real)</div></div>
+      <div class="stat"><div class="v sun">~168 €</div><div class="l">poupança s/IVA (~207 € c/IVA)</div></div>
+      <div class="stat"><div class="v">28%</div><div class="l">menos na componente energia</div></div>
+    </div>
+
+    <div class="card">
+      <h3>O que pagou vs. o que teria pago — mês a mês</h3>
+      <div class="cap">Componente de energia (energia + acesso às redes), sem IVA. Barra vermelha = Galp (real). Barra amarela = Ibelectra Família com preços OMIE reais do mês.</div>
+      <div class="chart-box tall"><canvas id="chart-tarifa"></canvas></div>
+    </div>
+
+    <table>
+      <thead><tr><th>Mês</th><th>Consumo</th><th>OMIE V/FV (€/MWh)</th><th>Galp</th><th>Ibelectra</th><th>Poupança</th></tr></thead>
+      <tbody id="tarifa-rows"></tbody>
+    </table>
+
+    <div class="callout warn">
+      <div class="ic">📉</div>
+      <p><b>Fevereiro explica quase tudo:</b> o OMIE teve um <b>mínimo histórico</b> (~10 €/MWh de média, vs ~75 € em dezembro/janeiro). Só fevereiro vale <b>~69 € de poupança</b> — 41% do total anual. Nos meses de verão (Jun–Out) o OMIE esteve <b>caro</b> (60–105 €/MWh) e o indexado mal compensou.</p>
+    </div>
+
+    <div class="callout note">
+      <div class="ic">⚠️</div>
+      <p><b>Importante:</b> estes são preços OMIE <b>reais</b> do período, mas a poupança depende muito de um único mês excecional. O indexado <b>não é sempre mais barato</b> — protege quando o mercado cai (fevereiro), mas em meses caros (verão 2025) a vantagem é mínima. A decisão deve assentar na tolerância à variabilidade, não só nesta poupança histórica.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. DIMENSIONAMENTO -->
+<section id="paineis">
+  <div class="wrap">
+    <div class="sec-num">05 — QUANTOS PAINÉIS?</div>
+    <h2>O número ideal é 8 painéis — não 4</h2>
+    <p class="lead">Simulei de 3 a 12 painéis com os dados reais de 15 min. Conclusão: <b>cada painel até ao 8.º paga‑se em ~9–10 anos</b> — são todos bom investimento. A proposta atual (4 painéis) cobre só ~22% da fatura e deixa retorno por capturar. Subir para 8 quase <b>duplica a poupança anual</b> mantendo o mesmo payback.</p>
+
+    <div class="card">
+      <h3>Cobertura e poupança vs. número de painéis</h3>
+      <div class="cap">Cenário medido (3.560 kWh). Barras = cobertura da fatura (%). Linha = poupança anual (€). O autoconsumo (% da produção aproveitada) cai à medida que se adicionam painéis. O payback de cada opção está na tabela abaixo (★ = recomendado).</div>
+      <div class="chart-box tall"><canvas id="chart-sizing"></canvas></div>
+    </div>
+
+    <table>
+      <thead><tr><th>Painéis</th><th>Potência</th><th>Investimento</th><th>Cobertura</th><th>Poupança/ano</th><th>Payback</th></tr></thead>
+      <tbody id="sizing-rows"></tbody>
+    </table>
+
+    <div class="card">
+      <h3>Payback isolado — porque é quase sempre ~10 anos</h3>
+      <div class="cap">O payback mal varia com o número de painéis (9,9 a 11,9 anos) porque o custo e a poupança crescem juntos: cada painel extra custa ~405 € e poupa ~42 €/ano, dando sempre ~10 anos. Os 4 painéis têm o melhor payback só porque o kit de 4 da proposta é mais barato. Conclusão: o payback não serve para escolher o tamanho — todos empatam. Escolhe-se pela poupança total e pelo autoconsumo.</div>
+      <div class="chart-box"><canvas id="chart-payback"></canvas></div>
+    </div>
+
+    <div class="callout good">
+      <div class="ic">🎯</div>
+      <p><b>Porque 8 e não mais:</b> a partir dos 8–9 painéis o autoconsumo cai abaixo de 20% — cada painel extra produz cada vez mais energia que vai para a rede a ~0,05 €/kWh em vez de poupar a 0,18 €/kWh. O telhado plano também tem limite de espaço. Os 8 painéis são o ponto onde se maximiza a poupança absoluta antes de o retorno marginal degradar.</p>
+    </div>
+
+    <div class="callout note">
+      <div class="ic">📈</div>
+      <p><b>No cenário "casa aquecida todo o ano" (~4.770 kWh), 8 painéis ficam ainda melhores</b> — payback ~9 anos e cobertura ~32%. Como o consumo real futuro será maior que o medido, isto reforça a escolha dos 8 (ou até 9) painéis em vez dos 4.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. BATERIAS -->
+<section id="baterias">
+  <div class="wrap">
+    <div class="sec-num">06 — BATERIAS: VALE A PENA?</div>
+    <h2>Não — as baterias não se pagam com este perfil de consumo</h2>
+    <p class="lead">Simulei o impacto de baterias Enphase IQ 5P (preços do orçamento: 5 kWh = 3.865 €, 10 kWh = 7.070 €) usando os dados reais de 15 em 15 minutos. A bateria sobe mesmo o autoconsumo — mas o investimento é tão alto que o retorno se estende muito para além da vida útil da própria bateria.</p>
+
+    <div class="card">
+      <h3>Cenários: painéis × bateria (dados reais)</h3>
+      <div class="cap">Investimento, poupança anual estimada e anos de retorno. Atenção: estes valores usam o consumo medido (3.560 kWh), que subestima o futuro — ver aviso abaixo.</div>
+      <div class="chart-box tall"><canvas id="chart-batt"></canvas></div>
+    </div>
+
+    <table>
+      <thead><tr><th>Sistema</th><th>Investimento</th><th>Cobertura</th><th>Poupança/ano</th><th>Retorno</th></tr></thead>
+      <tbody id="batt-rows"></tbody>
+    </table>
+
+    <div class="card">
+      <h3>Bateria: ganho ao longo da vida vs. custo</h3>
+      <div class="cap">Comparação directa: quanto cada bateria poupa durante toda a sua vida útil (cenário otimista de 15 anos) contra o que custa hoje. Sempre que a barra de custo (escura) é maior que a de ganho (verde), perde‑se dinheiro.</div>
+      <div class="chart-box"><canvas id="chart-battlife"></canvas></div>
+    </div>
+
+    <div class="callout warn">
+      <div class="ic">🔋</div>
+      <p><b>A bateria de 5 kWh acrescenta ~3.865 € mas só ~83 €/ano</b> de poupança extra — seriam <b>~47 anos</b> só para recuperar a bateria, que dura 10–15. A segunda bateria (10 kWh) é pior ainda: +3.205 € para +2 €/ano. O motivo é o desencontro sazonal: a bateria só enche bem no verão (muito sol, pouco consumo), mas faria falta no inverno (muito consumo, pouco sol para a carregar).</p>
+    </div>
+
+    <div class="callout note">
+      <div class="ic">⚠️</div>
+      <p><b>Aviso crítico sobre os dados:</b> dos 12 meses medidos, 8 foram <b>sem aquecimento</b> (casa em consumo mínimo). O consumo anual real de uma casa aquecida todo o inverno será bastante superior aos 3.560 kWh — e isso <b>melhora</b> o caso do solar (mais autoconsumo) e pode tornar uma bateria pequena menos má. Para dimensionar com rigor seria ideal um ano completo com o uso atual. As conclusões abaixo são robustas na direção, mas os números exatos vão mudar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. RECOMENDACAO -->
+<section id="recomendacao">
+  <div class="wrap">
+    <div class="sec-num">07 — RECOMENDAÇÃO</div>
+    <h2>Avançar com cautela — e atacar a sazonalidade</h2>
+    <p class="lead">A proposta dos 4 painéis é um primeiro passo de baixo risco, mas mal otimizada para este perfil. As decisões mais inteligentes atacam o desencontro sazonal, não o tamanho do sistema.</p>
+
+    <div class="steps">
+      <div class="step"><div><h4>Confirmar o sistema de aquecimento</h4><p>Se o pico de inverno vem de aquecimento elétrico, considerar uma <b>bomba de calor</b> eficiente — reduz o consumo invernal em 60–70% e melhora indiretamente o retorno do solar, porque baixa a fatura no mês em que ela é maior.</p></div></div>
+      <div class="step"><div><h4>Instalar 8 painéis, não 4</h4><p>A análise de dimensionamento mostra que 8 painéis (3,84 kWp) quase duplicam a poupança anual face aos 4, mantendo o payback em ~10 anos. A proposta da Sundeals para 8 painéis ronda os <b>4.309 €</b> c/IVA (com Envoy). Acima de 8–9 o autoconsumo degrada e o telhado fica sem espaço.</p></div></div>
+      <div class="step"><div><h4>Esquecer as baterias (por agora)</h4><p>Com este consumo, a bateria de 5 kWh levaria ~47 anos a pagar‑se — não compensa. A análise pode mudar quando houver um ano completo com aquecimento, mas hoje os dados dizem claramente que não. Investir antes em painéis (6–8) rende muito mais por euro.</p></div></div>
+      <div class="step"><div><h4>Manter o Envoy S‑Metered</h4><p>Os 415 € valem a pena: monitorização de produção e consumo em tempo real + garantia de 25 anos nos microinversores. Com dados reais de produção, poderá afinar a decisão da bateria daqui a um ano.</p></div></div>
+      <div class="step"><div><h4>Considerar mudar para tarifa indexada</h4><p>Independentemente do solar, mudar da Galp (fixo) para um indexado tipo <b>Ibelectra Família</b> teria poupado <b>~168 €/ano</b> no período analisado (preços OMIE reais) — sem qualquer investimento. Mas a poupança veio sobretudo de fevereiro; nos meses de verão a vantagem foi mínima. Avaliar tolerância a variações antes de decidir.</p></div></div>
+    </div>
+
+    <div class="callout good">
+      <div class="ic">💡</div>
+      <p><b>Conclusão:</b> faz sentido instalar — os painéis trabalham 25+ anos e ~254 €/ano de poupança são reais. Mas vá com expectativas certas: <b>cobre ~1/4 da fatura</b> e paga‑se em ~9–10 anos. O maior ganho viria de tratar o aquecimento de inverno, não de aumentar o solar.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Análise gerada a partir de dados reais E‑Redes · Adães, Barcelos</p>
+    <p class="disclaimer">Consumo: dados reais medidos (35.040 leituras de 15 min, Abr 2025–Mar 2026). Produção e autoconsumo: estimativas baseadas em rendimento típico PVGIS para o NW de Portugal (~1.450 kWh/kWp/ano), perfil solar médio e preço de energia de 0,18 €/kWh (import) e 0,05 €/kWh (export). Valores reais variam com orientação do telhado, sombreamento, tarifário e padrão de consumo futuro. Não constitui aconselhamento financeiro nem técnico de instalação.</p>
+  </div>
+</footer>
+
+<script>
+const D = {"month_labels": ["Abr 25", "Mai 25", "Jun 25", "Jul 25", "Ago 25", "Set 25", "Out 25", "Nov 25", "Dez 25", "Jan 26", "Fev 26", "Mar 26"], "month_consumption_real": [222, 75, 77, 79, 158, 89, 107, 89, 116, 1008, 880, 660], "month_production_aligned": [292, 319, 316, 332, 297, 230, 178, 122, 122, 149, 184, 243], "self_by_month": [92, 30, 31, 31, 68, 34, 37, 30, 30, 149, 184, 168], "compare": {"rows": [{"m": "Abr 25", "kwh": 522, "omie_v": 35.4, "omie_fv": 19.12, "galp": 93.29, "ibel": 55.22, "poup": 38.07}, {"m": "Mai 25", "kwh": 89, "omie_v": 32.08, "omie_fv": 21.31, "galp": 15.91, "ibel": 9.32, "poup": 6.59}, {"m": "Jun 25", "kwh": 58, "omie_v": 104.53, "omie_fv": 52.49, "galp": 10.37, "ibel": 9.75, "poup": 0.62}, {"m": "Jul 25", "kwh": 78, "omie_v": 95.82, "omie_fv": 51.74, "galp": 13.94, "ibel": 12.64, "poup": 1.3}, {"m": "Ago 25", "kwh": 124, "omie_v": 95.49, "omie_fv": 49.52, "galp": 22.16, "ibel": 19.92, "poup": 2.24}, {"m": "Set 25", "kwh": 43, "omie_v": 81.41, "omie_fv": 46.75, "galp": 7.69, "ibel": 6.45, "poup": 1.23}, {"m": "Out 25", "kwh": 96, "omie_v": 86.45, "omie_fv": 69.31, "galp": 17.16, "ibel": 15.82, "poup": 1.34}, {"m": "Nov 25", "kwh": 93, "omie_v": 61.41, "omie_fv": 57.43, "galp": 16.62, "ibel": 13.23, "poup": 3.39}, {"m": "Dez 25", "kwh": 449, "omie_v": 72.9, "omie_fv": 81.48, "galp": 80.25, "ibel": 72.76, "poup": 7.49}, {"m": "Jan 26", "kwh": 824, "omie_v": 65.12, "omie_fv": 75.52, "galp": 147.27, "ibel": 126.83, "poup": 20.44}, {"m": "Fev 26", "kwh": 730, "omie_v": 8.63, "omie_fv": 12.08, "galp": 130.47, "ibel": 61.79, "poup": 68.68}, {"m": "Mar 26", "kwh": 296, "omie_v": 48.05, "omie_fv": 35.73, "galp": 52.9, "ibel": 36.27, "poup": 16.63}], "tot_galp": 608.02, "tot_ibel": 440.01, "savings": 168.0, "savings_pct": 27.6, "savings_iva": 206.65, "real_omie": true}, "battery": [{"label": "4 pain\u00e9is (sem bat)", "panels": 4, "kwp": 1.92, "batt": 0, "invest": 2405, "self": 767, "saving": 239, "payback": 10.1, "coverage": 21.5, "self_pct": 28, "exported": 2017, "imported": 2793}, {"label": "4 pain. + 5kWh bat", "panels": 4, "kwp": 1.92, "batt": 5, "invest": 6270, "self": 1431, "saving": 322, "payback": 19.5, "coverage": 40.2, "self_pct": 51, "exported": 1279, "imported": 2129}, {"label": "4 pain. + 10kWh bat", "panels": 4, "kwp": 1.92, "batt": 10, "invest": 9475, "self": 1453, "saving": 324, "payback": 29.2, "coverage": 40.8, "self_pct": 52, "exported": 1255, "imported": 2107}, {"label": "6 pain\u00e9is (sem bat)", "panels": 6, "kwp": 2.88, "batt": 0, "invest": 3498, "self": 934, "saving": 330, "payback": 10.6, "coverage": 26.2, "self_pct": 22, "exported": 3242, "imported": 2626}, {"label": "6 pain. + 5kWh bat", "panels": 6, "kwp": 2.88, "batt": 5, "invest": 7362, "self": 1695, "saving": 425, "payback": 17.3, "coverage": 47.6, "self_pct": 41, "exported": 2396, "imported": 1865}, {"label": "6 pain. + 10kWh bat", "panels": 6, "kwp": 2.88, "batt": 10, "invest": 10568, "self": 1762, "saving": 433, "payback": 24.4, "coverage": 49.5, "self_pct": 42, "exported": 2321, "imported": 1798}, {"label": "8 pain\u00e9is (sem bat)", "panels": 8, "kwp": 3.84, "batt": 0, "invest": 4309, "self": 1054, "saving": 415, "payback": 10.4, "coverage": 29.6, "self_pct": 19, "exported": 4514, "imported": 2506}, {"label": "8 pain. + 5kWh bat", "panels": 8, "kwp": 3.84, "batt": 5, "invest": 8173, "self": 1862, "saving": 516, "payback": 15.8, "coverage": 52.3, "self_pct": 33, "exported": 3617, "imported": 1698}, {"label": "8 pain. + 10kWh bat", "panels": 8, "kwp": 3.84, "batt": 10, "invest": 11379, "self": 2033, "saving": 537, "payback": 21.2, "coverage": 57.1, "self_pct": 37, "exported": 3422, "imported": 1527}], "sizing": [{"n": 3, "cov": 18.6, "self_pct": 32, "sav": 191, "inv": 2276, "pb": 11.9}, {"n": 4, "cov": 21.5, "self_pct": 28, "sav": 239, "inv": 2363, "pb": 9.9}, {"n": 5, "cov": 24.1, "self_pct": 25, "sav": 285, "inv": 3088, "pb": 10.8}, {"n": 6, "cov": 26.2, "self_pct": 22, "sav": 330, "inv": 3493, "pb": 10.6}, {"n": 7, "cov": 28.1, "self_pct": 21, "sav": 373, "inv": 3898, "pb": 10.4}, {"n": 8, "cov": 29.6, "self_pct": 19, "sav": 415, "inv": 4304, "pb": 10.4}, {"n": 9, "cov": 30.8, "self_pct": 18, "sav": 456, "inv": 4710, "pb": 10.3}, {"n": 10, "cov": 31.8, "self_pct": 16, "sav": 495, "inv": 5115, "pb": 10.3}, {"n": 11, "cov": 32.7, "self_pct": 15, "sav": 534, "inv": 5520, "pb": 10.3}, {"n": 12, "cov": 33.4, "self_pct": 14, "sav": 572, "inv": 5926, "pb": 10.4}], "drill": {"L1": [{"key": "2025-04", "label": "Abr 25", "kwh": 222}, {"key": "2025-05", "label": "Mai 25", "kwh": 75}, {"key": "2025-06", "label": "Jun 25", "kwh": 77}, {"key": "2025-07", "label": "Jul 25", "kwh": 79}, {"key": "2025-08", "label": "Ago 25", "kwh": 158}, {"key": "2025-09", "label": "Set 25", "kwh": 89}, {"key": "2025-10", "label": "Out 25", "kwh": 107}, {"key": "2025-11", "label": "Nov 25", "kwh": 89}, {"key": "2025-12", "label": "Dez 25", "kwh": 116}, {"key": "2026-01", "label": "Jan 26", "kwh": 1008}, {"key": "2026-02", "label": "Fev 26", "kwh": 880}, {"key": "2026-03", "label": "Mar 26", "kwh": 660}], "L2": {"2025-04": [{"day": 1, "date": "2025-04-01", "kwh": 24.88}, {"day": 2, "date": "2025-04-02", "kwh": 25.77}, {"day": 3, "date": "2025-04-03", "kwh": 26.18}, {"day": 4, "date": "2025-04-04", "kwh": 26.26}, {"day": 5, "date": "2025-04-05", "kwh": 26.3}, {"day": 6, "date": "2025-04-06", "kwh": 26.34}, {"day": 7, "date": "2025-04-07", "kwh": 11.54}, {"day": 8, "date": "2025-04-08", "kwh": 2.44}, {"day": 9, "date": "2025-04-09", "kwh": 2.55}, {"day": 10, "date": "2025-04-10", "kwh": 2.55}, {"day": 11, "date": "2025-04-11", "kwh": 2.47}, {"day": 12, "date": "2025-04-12", "kwh": 2.49}, {"day": 13, "date": "2025-04-13", "kwh": 2.44}, {"day": 14, "date": "2025-04-14", "kwh": 2.37}, {"day": 15, "date": "2025-04-15", "kwh": 2.25}, {"day": 16, "date": "2025-04-16", "kwh": 2.23}, {"day": 17, "date": "2025-04-17", "kwh": 2.12}, {"day": 18, "date": "2025-04-18", "kwh": 2.13}, {"day": 19, "date": "2025-04-19", "kwh": 2.24}, {"day": 20, "date": "2025-04-20", "kwh": 3.3}, {"day": 21, "date": "2025-04-21", "kwh": 2.16}, {"day": 22, "date": "2025-04-22", "kwh": 2.38}, {"day": 23, "date": "2025-04-23", "kwh": 2.26}, {"day": 24, "date": "2025-04-24", "kwh": 2.37}, {"day": 25, "date": "2025-04-25", "kwh": 2.35}, {"day": 26, "date": "2025-04-26", "kwh": 2.38}, {"day": 27, "date": "2025-04-27", "kwh": 2.41}, {"day": 28, "date": "2025-04-28", "kwh": 1.53}, {"day": 29, "date": "2025-04-29", "kwh": 2.47}, {"day": 30, "date": "2025-04-30", "kwh": 2.4}], "2025-05": [{"day": 1, "date": "2025-05-01", "kwh": 2.46}, {"day": 2, "date": "2025-05-02", "kwh": 2.52}, {"day": 3, "date": "2025-05-03", "kwh": 2.8}, {"day": 4, "date": "2025-05-04", "kwh": 2.75}, {"day": 5, "date": "2025-05-05", "kwh": 2.66}, {"day": 6, "date": "2025-05-06", "kwh": 2.43}, {"day": 7, "date": "2025-05-07", "kwh": 2.52}, {"day": 8, "date": "2025-05-08", "kwh": 2.55}, {"day": 9, "date": "2025-05-09", "kwh": 2.39}, {"day": 10, "date": "2025-05-10", "kwh": 2.43}, {"day": 11, "date": "2025-05-11", "kwh": 2.4}, {"day": 12, "date": "2025-05-12", "kwh": 2.37}, {"day": 13, "date": "2025-05-13", "kwh": 2.28}, {"day": 14, "date": "2025-05-14", "kwh": 2.22}, {"day": 15, "date": "2025-05-15", "kwh": 2.28}, {"day": 16, "date": "2025-05-16", "kwh": 2.29}, {"day": 17, "date": "2025-05-17", "kwh": 2.32}, {"day": 18, "date": "2025-05-18", "kwh": 2.44}, {"day": 19, "date": "2025-05-19", "kwh": 2.39}, {"day": 20, "date": "2025-05-20", "kwh": 2.32}, {"day": 21, "date": "2025-05-21", "kwh": 2.33}, {"day": 22, "date": "2025-05-22", "kwh": 2.36}, {"day": 23, "date": "2025-05-23", "kwh": 2.33}, {"day": 24, "date": "2025-05-24", "kwh": 2.4}, {"day": 25, "date": "2025-05-25", "kwh": 2.45}, {"day": 26, "date": "2025-05-26", "kwh": 2.45}, {"day": 27, "date": "2025-05-27", "kwh": 2.41}, {"day": 28, "date": "2025-05-28", "kwh": 2.44}, {"day": 29, "date": "2025-05-29", "kwh": 2.48}, {"day": 30, "date": "2025-05-30", "kwh": 2.43}, {"day": 31, "date": "2025-05-31", "kwh": 2.56}], "2025-06": [{"day": 1, "date": "2025-06-01", "kwh": 2.61}, {"day": 2, "date": "2025-06-02", "kwh": 2.53}, {"day": 3, "date": "2025-06-03", "kwh": 2.52}, {"day": 4, "date": "2025-06-04", "kwh": 2.5}, {"day": 5, "date": "2025-06-05", "kwh": 2.46}, {"day": 6, "date": "2025-06-06", "kwh": 2.46}, {"day": 7, "date": "2025-06-07", "kwh": 2.53}, {"day": 8, "date": "2025-06-08", "kwh": 2.85}, {"day": 9, "date": "2025-06-09", "kwh": 2.41}, {"day": 10, "date": "2025-06-10", "kwh": 2.45}, {"day": 11, "date": "2025-06-11", "kwh": 2.45}, {"day": 12, "date": "2025-06-12", "kwh": 2.39}, {"day": 13, "date": "2025-06-13", "kwh": 2.4}, {"day": 14, "date": "2025-06-14", "kwh": 2.43}, {"day": 15, "date": "2025-06-15", "kwh": 2.43}, {"day": 16, "date": "2025-06-16", "kwh": 2.42}, {"day": 17, "date": "2025-06-17", "kwh": 2.39}, {"day": 18, "date": "2025-06-18", "kwh": 3.14}, {"day": 19, "date": "2025-06-19", "kwh": 2.56}, {"day": 20, "date": "2025-06-20", "kwh": 2.71}, {"day": 21, "date": "2025-06-21", "kwh": 2.54}, {"day": 22, "date": "2025-06-22", "kwh": 2.68}, {"day": 23, "date": "2025-06-23", "kwh": 2.63}, {"day": 24, "date": "2025-06-24", "kwh": 2.6}, {"day": 25, "date": "2025-06-25", "kwh": 2.6}, {"day": 26, "date": "2025-06-26", "kwh": 2.56}, {"day": 27, "date": "2025-06-27", "kwh": 2.6}, {"day": 28, "date": "2025-06-28", "kwh": 3.01}, {"day": 29, "date": "2025-06-29", "kwh": 2.67}, {"day": 30, "date": "2025-06-30", "kwh": 2.66}], "2025-07": [{"day": 1, "date": "2025-07-01", "kwh": 2.66}, {"day": 2, "date": "2025-07-02", "kwh": 2.65}, {"day": 3, "date": "2025-07-03", "kwh": 2.55}, {"day": 4, "date": "2025-07-04", "kwh": 2.59}, {"day": 5, "date": "2025-07-05", "kwh": 2.77}, {"day": 6, "date": "2025-07-06", "kwh": 2.7}, {"day": 7, "date": "2025-07-07", "kwh": 2.63}, {"day": 8, "date": "2025-07-08", "kwh": 2.63}, {"day": 9, "date": "2025-07-09", "kwh": 2.59}, {"day": 10, "date": "2025-07-10", "kwh": 2.58}, {"day": 11, "date": "2025-07-11", "kwh": 2.6}, {"day": 12, "date": "2025-07-12", "kwh": 2.58}, {"day": 13, "date": "2025-07-13", "kwh": 2.64}, {"day": 14, "date": "2025-07-14", "kwh": 2.55}, {"day": 15, "date": "2025-07-15", "kwh": 2.57}, {"day": 16, "date": "2025-07-16", "kwh": 2.49}, {"day": 17, "date": "2025-07-17", "kwh": 2.5}, {"day": 18, "date": "2025-07-18", "kwh": 2.49}, {"day": 19, "date": "2025-07-19", "kwh": 2.54}, {"day": 20, "date": "2025-07-20", "kwh": 2.52}, {"day": 21, "date": "2025-07-21", "kwh": 2.47}, {"day": 22, "date": "2025-07-22", "kwh": 2.45}, {"day": 23, "date": "2025-07-23", "kwh": 2.4}, {"day": 24, "date": "2025-07-24", "kwh": 2.41}, {"day": 25, "date": "2025-07-25", "kwh": 2.41}, {"day": 26, "date": "2025-07-26", "kwh": 2.49}, {"day": 27, "date": "2025-07-27", "kwh": 2.5}, {"day": 28, "date": "2025-07-28", "kwh": 2.59}, {"day": 29, "date": "2025-07-29", "kwh": 2.5}, {"day": 30, "date": "2025-07-30", "kwh": 2.45}, {"day": 31, "date": "2025-07-31", "kwh": 2.61}], "2025-08": [{"day": 1, "date": "2025-08-01", "kwh": 2.64}, {"day": 2, "date": "2025-08-02", "kwh": 9.81}, {"day": 3, "date": "2025-08-03", "kwh": 3.59}, {"day": 4, "date": "2025-08-04", "kwh": 8.67}, {"day": 5, "date": "2025-08-05", "kwh": 7.06}, {"day": 6, "date": "2025-08-06", "kwh": 5.27}, {"day": 7, "date": "2025-08-07", "kwh": 2.63}, {"day": 8, "date": "2025-08-08", "kwh": 2.65}, {"day": 9, "date": "2025-08-09", "kwh": 3.25}, {"day": 10, "date": "2025-08-10", "kwh": 11.08}, {"day": 11, "date": "2025-08-11", "kwh": 7.07}, {"day": 12, "date": "2025-08-12", "kwh": 3.96}, {"day": 13, "date": "2025-08-13", "kwh": 7.42}, {"day": 14, "date": "2025-08-14", "kwh": 6.38}, {"day": 15, "date": "2025-08-15", "kwh": 2.82}, {"day": 16, "date": "2025-08-16", "kwh": 8.93}, {"day": 17, "date": "2025-08-17", "kwh": 10.44}, {"day": 18, "date": "2025-08-18", "kwh": 3.56}, {"day": 19, "date": "2025-08-19", "kwh": 4.38}, {"day": 20, "date": "2025-08-20", "kwh": 3.6}, {"day": 21, "date": "2025-08-21", "kwh": 3.18}, {"day": 22, "date": "2025-08-22", "kwh": 3.51}, {"day": 23, "date": "2025-08-23", "kwh": 6.81}, {"day": 24, "date": "2025-08-24", "kwh": 6.63}, {"day": 25, "date": "2025-08-25", "kwh": 4.8}, {"day": 26, "date": "2025-08-26", "kwh": 2.94}, {"day": 27, "date": "2025-08-27", "kwh": 3.21}, {"day": 28, "date": "2025-08-28", "kwh": 3.13}, {"day": 29, "date": "2025-08-29", "kwh": 2.97}, {"day": 30, "date": "2025-08-30", "kwh": 3.0}, {"day": 31, "date": "2025-08-31", "kwh": 3.05}], "2025-09": [{"day": 1, "date": "2025-09-01", "kwh": 2.73}, {"day": 2, "date": "2025-09-02", "kwh": 3.08}, {"day": 3, "date": "2025-09-03", "kwh": 2.85}, {"day": 4, "date": "2025-09-04", "kwh": 2.9}, {"day": 5, "date": "2025-09-05", "kwh": 2.92}, {"day": 6, "date": "2025-09-06", "kwh": 2.91}, {"day": 7, "date": "2025-09-07", "kwh": 5.25}, {"day": 8, "date": "2025-09-08", "kwh": 3.02}, {"day": 9, "date": "2025-09-09", "kwh": 2.88}, {"day": 10, "date": "2025-09-10", "kwh": 2.69}, {"day": 11, "date": "2025-09-11", "kwh": 2.98}, {"day": 12, "date": "2025-09-12", "kwh": 2.82}, {"day": 13, "date": "2025-09-13", "kwh": 3.1}, {"day": 14, "date": "2025-09-14", "kwh": 3.19}, {"day": 15, "date": "2025-09-15", "kwh": 2.91}, {"day": 16, "date": "2025-09-16", "kwh": 2.74}, {"day": 17, "date": "2025-09-17", "kwh": 2.9}, {"day": 18, "date": "2025-09-18", "kwh": 2.74}, {"day": 19, "date": "2025-09-19", "kwh": 4.05}, {"day": 20, "date": "2025-09-20", "kwh": 2.91}, {"day": 21, "date": "2025-09-21", "kwh": 2.73}, {"day": 22, "date": "2025-09-22", "kwh": 2.68}, {"day": 23, "date": "2025-09-23", "kwh": 2.67}, {"day": 24, "date": "2025-09-24", "kwh": 2.54}, {"day": 25, "date": "2025-09-25", "kwh": 2.67}, {"day": 26, "date": "2025-09-26", "kwh": 2.71}, {"day": 27, "date": "2025-09-27", "kwh": 2.87}, {"day": 28, "date": "2025-09-28", "kwh": 2.67}, {"day": 29, "date": "2025-09-29", "kwh": 2.75}, {"day": 30, "date": "2025-09-30", "kwh": 2.84}], "2025-10": [{"day": 1, "date": "2025-10-01", "kwh": 2.75}, {"day": 2, "date": "2025-10-02", "kwh": 2.77}, {"day": 3, "date": "2025-10-03", "kwh": 2.81}, {"day": 4, "date": "2025-10-04", "kwh": 3.62}, {"day": 5, "date": "2025-10-05", "kwh": 4.08}, {"day": 6, "date": "2025-10-06", "kwh": 2.62}, {"day": 7, "date": "2025-10-07", "kwh": 2.79}, {"day": 8, "date": "2025-10-08", "kwh": 2.69}, {"day": 9, "date": "2025-10-09", "kwh": 2.86}, {"day": 10, "date": "2025-10-10", "kwh": 2.85}, {"day": 11, "date": "2025-10-11", "kwh": 2.88}, {"day": 12, "date": "2025-10-12", "kwh": 4.33}, {"day": 13, "date": "2025-10-13", "kwh": 2.93}, {"day": 14, "date": "2025-10-14", "kwh": 2.87}, {"day": 15, "date": "2025-10-15", "kwh": 2.74}, {"day": 16, "date": "2025-10-16", "kwh": 2.75}, {"day": 17, "date": "2025-10-17", "kwh": 2.79}, {"day": 18, "date": "2025-10-18", "kwh": 2.86}, {"day": 19, "date": "2025-10-19", "kwh": 2.98}, {"day": 20, "date": "2025-10-20", "kwh": 2.75}, {"day": 21, "date": "2025-10-21", "kwh": 2.73}, {"day": 22, "date": "2025-10-22", "kwh": 2.57}, {"day": 23, "date": "2025-10-23", "kwh": 2.69}, {"day": 24, "date": "2025-10-24", "kwh": 2.64}, {"day": 25, "date": "2025-10-25", "kwh": 2.65}, {"day": 26, "date": "2025-10-26", "kwh": 4.48}, {"day": 27, "date": "2025-10-27", "kwh": 2.52}, {"day": 28, "date": "2025-10-28", "kwh": 4.14}, {"day": 29, "date": "2025-10-29", "kwh": 5.71}, {"day": 30, "date": "2025-10-30", "kwh": 14.35}, {"day": 31, "date": "2025-10-31", "kwh": 2.82}], "2025-11": [{"day": 1, "date": "2025-11-01", "kwh": 2.7}, {"day": 2, "date": "2025-11-02", "kwh": 2.55}, {"day": 3, "date": "2025-11-03", "kwh": 2.46}, {"day": 4, "date": "2025-11-04", "kwh": 2.5}, {"day": 5, "date": "2025-11-05", "kwh": 2.92}, {"day": 6, "date": "2025-11-06", "kwh": 2.82}, {"day": 7, "date": "2025-11-07", "kwh": 2.92}, {"day": 8, "date": "2025-11-08", "kwh": 2.56}, {"day": 9, "date": "2025-11-09", "kwh": 2.89}, {"day": 10, "date": "2025-11-10", "kwh": 2.63}, {"day": 11, "date": "2025-11-11", "kwh": 2.53}, {"day": 12, "date": "2025-11-12", "kwh": 2.55}, {"day": 13, "date": "2025-11-13", "kwh": 2.43}, {"day": 14, "date": "2025-11-14", "kwh": 2.53}, {"day": 15, "date": "2025-11-15", "kwh": 2.43}, {"day": 16, "date": "2025-11-16", "kwh": 2.83}, {"day": 17, "date": "2025-11-17", "kwh": 2.44}, {"day": 18, "date": "2025-11-18", "kwh": 2.34}, {"day": 19, "date": "2025-11-19", "kwh": 2.32}, {"day": 20, "date": "2025-11-20", "kwh": 2.27}, {"day": 21, "date": "2025-11-21", "kwh": 2.24}, {"day": 22, "date": "2025-11-22", "kwh": 5.34}, {"day": 23, "date": "2025-11-23", "kwh": 6.65}, {"day": 24, "date": "2025-11-24", "kwh": 2.24}, {"day": 25, "date": "2025-11-25", "kwh": 2.06}, {"day": 26, "date": "2025-11-26", "kwh": 2.11}, {"day": 27, "date": "2025-11-27", "kwh": 3.04}, {"day": 28, "date": "2025-11-28", "kwh": 4.95}, {"day": 29, "date": "2025-11-29", "kwh": 6.24}, {"day": 30, "date": "2025-11-30", "kwh": 2.08}], "2025-12": [{"day": 1, "date": "2025-12-01", "kwh": 3.45}, {"day": 2, "date": "2025-12-02", "kwh": 2.62}, {"day": 3, "date": "2025-12-03", "kwh": 5.95}, {"day": 4, "date": "2025-12-04", "kwh": 2.07}, {"day": 5, "date": "2025-12-05", "kwh": 3.67}, {"day": 6, "date": "2025-12-06", "kwh": 2.2}, {"day": 7, "date": "2025-12-07", "kwh": 2.17}, {"day": 8, "date": "2025-12-08", "kwh": 2.37}, {"day": 9, "date": "2025-12-09", "kwh": 2.2}, {"day": 10, "date": "2025-12-10", "kwh": 2.23}, {"day": 11, "date": "2025-12-11", "kwh": 2.5}, {"day": 12, "date": "2025-12-12", "kwh": 2.3}, {"day": 13, "date": "2025-12-13", "kwh": 2.31}, {"day": 14, "date": "2025-12-14", "kwh": 4.3}, {"day": 15, "date": "2025-12-15", "kwh": 3.31}, {"day": 16, "date": "2025-12-16", "kwh": 5.06}, {"day": 17, "date": "2025-12-17", "kwh": 5.56}, {"day": 18, "date": "2025-12-18", "kwh": 2.58}, {"day": 19, "date": "2025-12-19", "kwh": 5.68}, {"day": 20, "date": "2025-12-20", "kwh": 2.49}, {"day": 21, "date": "2025-12-21", "kwh": 8.72}, {"day": 22, "date": "2025-12-22", "kwh": 6.89}, {"day": 23, "date": "2025-12-23", "kwh": 3.25}, {"day": 24, "date": "2025-12-24", "kwh": 2.32}, {"day": 25, "date": "2025-12-25", "kwh": 2.13}, {"day": 26, "date": "2025-12-26", "kwh": 3.78}, {"day": 27, "date": "2025-12-27", "kwh": 5.74}, {"day": 28, "date": "2025-12-28", "kwh": 2.56}, {"day": 29, "date": "2025-12-29", "kwh": 3.21}, {"day": 30, "date": "2025-12-30", "kwh": 2.24}, {"day": 31, "date": "2025-12-31", "kwh": 10.08}], "2026-01": [{"day": 1, "date": "2026-01-01", "kwh": 2.55}, {"day": 2, "date": "2026-01-02", "kwh": 9.13}, {"day": 3, "date": "2026-01-03", "kwh": 35.53}, {"day": 4, "date": "2026-01-04", "kwh": 33.15}, {"day": 5, "date": "2026-01-05", "kwh": 32.55}, {"day": 6, "date": "2026-01-06", "kwh": 33.96}, {"day": 7, "date": "2026-01-07", "kwh": 39.03}, {"day": 8, "date": "2026-01-08", "kwh": 31.84}, {"day": 9, "date": "2026-01-09", "kwh": 33.1}, {"day": 10, "date": "2026-01-10", "kwh": 36.48}, {"day": 11, "date": "2026-01-11", "kwh": 37.95}, {"day": 12, "date": "2026-01-12", "kwh": 32.75}, {"day": 13, "date": "2026-01-13", "kwh": 30.9}, {"day": 14, "date": "2026-01-14", "kwh": 30.55}, {"day": 15, "date": "2026-01-15", "kwh": 30.55}, {"day": 16, "date": "2026-01-16", "kwh": 31.63}, {"day": 17, "date": "2026-01-17", "kwh": 30.25}, {"day": 18, "date": "2026-01-18", "kwh": 34.39}, {"day": 19, "date": "2026-01-19", "kwh": 33.0}, {"day": 20, "date": "2026-01-20", "kwh": 36.8}, {"day": 21, "date": "2026-01-21", "kwh": 36.32}, {"day": 22, "date": "2026-01-22", "kwh": 37.62}, {"day": 23, "date": "2026-01-23", "kwh": 36.17}, {"day": 24, "date": "2026-01-24", "kwh": 42.69}, {"day": 25, "date": "2026-01-25", "kwh": 41.2}, {"day": 26, "date": "2026-01-26", "kwh": 31.36}, {"day": 27, "date": "2026-01-27", "kwh": 32.79}, {"day": 28, "date": "2026-01-28", "kwh": 31.78}, {"day": 29, "date": "2026-01-29", "kwh": 32.4}, {"day": 30, "date": "2026-01-30", "kwh": 35.73}, {"day": 31, "date": "2026-01-31", "kwh": 33.73}], "2026-02": [{"day": 1, "date": "2026-02-01", "kwh": 46.8}, {"day": 2, "date": "2026-02-02", "kwh": 29.67}, {"day": 3, "date": "2026-02-03", "kwh": 34.2}, {"day": 4, "date": "2026-02-04", "kwh": 33.63}, {"day": 5, "date": "2026-02-05", "kwh": 32.41}, {"day": 6, "date": "2026-02-06", "kwh": 34.89}, {"day": 7, "date": "2026-02-07", "kwh": 30.52}, {"day": 8, "date": "2026-02-08", "kwh": 32.65}, {"day": 9, "date": "2026-02-09", "kwh": 34.59}, {"day": 10, "date": "2026-02-10", "kwh": 43.76}, {"day": 11, "date": "2026-02-11", "kwh": 59.59}, {"day": 12, "date": "2026-02-12", "kwh": 60.27}, {"day": 13, "date": "2026-02-13", "kwh": 52.62}, {"day": 14, "date": "2026-02-14", "kwh": 21.94}, {"day": 15, "date": "2026-02-15", "kwh": 22.61}, {"day": 16, "date": "2026-02-16", "kwh": 31.5}, {"day": 17, "date": "2026-02-17", "kwh": 22.2}, {"day": 18, "date": "2026-02-18", "kwh": 35.28}, {"day": 19, "date": "2026-02-19", "kwh": 20.12}, {"day": 20, "date": "2026-02-20", "kwh": 21.7}, {"day": 21, "date": "2026-02-21", "kwh": 27.26}, {"day": 22, "date": "2026-02-22", "kwh": 41.97}, {"day": 23, "date": "2026-02-23", "kwh": 18.51}, {"day": 24, "date": "2026-02-24", "kwh": 24.49}, {"day": 25, "date": "2026-02-25", "kwh": 15.0}, {"day": 26, "date": "2026-02-26", "kwh": 13.63}, {"day": 27, "date": "2026-02-27", "kwh": 13.78}, {"day": 28, "date": "2026-02-28", "kwh": 24.32}], "2026-03": [{"day": 1, "date": "2026-03-01", "kwh": 21.25}, {"day": 2, "date": "2026-03-02", "kwh": 19.77}, {"day": 3, "date": "2026-03-03", "kwh": 24.77}, {"day": 4, "date": "2026-03-04", "kwh": 25.6}, {"day": 5, "date": "2026-03-05", "kwh": 47.83}, {"day": 6, "date": "2026-03-06", "kwh": 33.7}, {"day": 7, "date": "2026-03-07", "kwh": 25.15}, {"day": 8, "date": "2026-03-08", "kwh": 21.09}, {"day": 9, "date": "2026-03-09", "kwh": 14.86}, {"day": 10, "date": "2026-03-10", "kwh": 24.32}, {"day": 11, "date": "2026-03-11", "kwh": 29.43}, {"day": 12, "date": "2026-03-12", "kwh": 20.81}, {"day": 13, "date": "2026-03-13", "kwh": 28.58}, {"day": 14, "date": "2026-03-14", "kwh": 29.02}, {"day": 15, "date": "2026-03-15", "kwh": 24.59}, {"day": 16, "date": "2026-03-16", "kwh": 17.77}, {"day": 17, "date": "2026-03-17", "kwh": 22.7}, {"day": 18, "date": "2026-03-18", "kwh": 16.9}, {"day": 19, "date": "2026-03-19", "kwh": 22.55}, {"day": 20, "date": "2026-03-20", "kwh": 16.93}, {"day": 21, "date": "2026-03-21", "kwh": 21.3}, {"day": 22, "date": "2026-03-22", "kwh": 15.83}, {"day": 23, "date": "2026-03-23", "kwh": 11.38}, {"day": 24, "date": "2026-03-24", "kwh": 12.79}, {"day": 25, "date": "2026-03-25", "kwh": 22.18}, {"day": 26, "date": "2026-03-26", "kwh": 11.28}, {"day": 27, "date": "2026-03-27", "kwh": 11.68}, {"day": 28, "date": "2026-03-28", "kwh": 19.16}, {"day": 29, "date": "2026-03-29", "kwh": 19.29}, {"day": 30, "date": "2026-03-30", "kwh": 12.34}, {"day": 31, "date": "2026-03-31", "kwh": 14.65}]}, "L3": {"2025-04-01": [0.705, 1.176, 1.026, 1.066, 0.977, 1.049, 0.931, 1.066, 1.013, 1.08, 1.052, 1.024, 1.077, 1.062, 1.073, 0.959, 1.077, 0.972, 1.091, 0.992, 1.075, 1.073, 1.197, 1.068], "2025-04-02": [1.197, 1.083, 1.162, 0.977, 1.093, 0.972, 1.026, 1.01, 1.08, 1.055, 1.054, 1.095, 1.093, 1.019, 1.007, 1.035, 1.027, 1.064, 1.031, 1.055, 1.147, 1.148, 1.151, 1.193], "2025-04-03": [1.17, 1.134, 1.09, 1.093, 1.036, 1.107, 1.023, 1.079, 1.052, 1.132, 0.992, 1.059, 1.008, 1.147, 1.052, 1.099, 1.077, 1.11, 0.982, 1.103, 1.029, 1.209, 1.132, 1.26], "2025-04-04": [1.125, 1.224, 1.11, 1.08, 1.061, 1.046, 1.113, 1.05, 1.054, 1.082, 1.083, 0.998, 1.101, 1.037, 1.139, 0.983, 1.103, 1.052, 1.097, 1.067, 1.118, 1.197, 1.155, 1.18], "2025-04-05": [1.146, 1.244, 1.07, 1.113, 1.013, 1.116, 1.015, 1.128, 1.045, 1.133, 1.031, 1.098, 1.064, 1.108, 1.055, 1.079, 1.06, 1.086, 1.007, 1.113, 1.034, 1.184, 1.142, 1.216], "2025-04-06": [1.146, 1.24, 1.082, 1.123, 1.034, 1.125, 1.016, 1.14, 1.027, 1.135, 0.998, 1.05, 1.136, 1.049, 1.128, 1.019, 1.048, 1.07, 1.041, 1.203, 1.062, 1.155, 1.158, 1.15], "2025-04-07": [1.205, 1.13, 1.205, 1.035, 1.117, 1.037, 1.096, 1.066, 1.119, 0.166, 0.073, 0.079, 0.072, 0.073, 0.079, 0.065, 0.082, 0.074, 0.059, 0.092, 0.097, 0.213, 0.148, 0.159], "2025-04-08": [0.205, 0.152, 0.139, 0.105, 0.021, 0.119, 0.067, 0.063, 0.108, 0.044, 0.105, 0.038, 0.102, 0.037, 0.111, 0.073, 0.047, 0.101, 0.08, 0.041, 0.143, 0.157, 0.183, 0.197], "2025-04-09": [0.143, 0.172, 0.147, 0.057, 0.108, 0.032, 0.121, 0.06, 0.07, 0.075, 0.08, 0.106, 0.12, 0.051, 0.11, 0.036, 0.193, 0.023, 0.142, 0.016, 0.168, 0.147, 0.196, 0.175], "2025-04-10": [0.173, 0.183, 0.124, 0.103, 0.041, 0.126, 0.016, 0.144, 0.019, 0.131, 0.033, 0.113, 0.045, 0.102, 0.068, 0.139, 0.056, 0.093, 0.094, 0.044, 0.16, 0.165, 0.157, 0.217], "2025-04-11": [0.157, 0.174, 0.176, 0.042, 0.091, 0.098, 0.036, 0.115, 0.07, 0.062, 0.113, 0.05, 0.076, 0.107, 0.044, 0.084, 0.102, 0.021, 0.132, 0.071, 0.102, 0.209, 0.163, 0.172], "2025-04-12": [0.212, 0.109, 0.176, 0.053, 0.097, 0.062, 0.109, 0.066, 0.057, 0.102, 0.078, 0.039, 0.101, 0.061, 0.084, 0.107, 0.041, 0.084, 0.105, 0.045, 0.13, 0.185, 0.182, 0.203], "2025-04-13": [0.116, 0.23, 0.123, 0.065, 0.084, 0.073, 0.06, 0.118, 0.023, 0.145, 0.017, 0.129, 0.051, 0.073, 0.084, 0.065, 0.112, 0.057, 0.068, 0.086, 0.12, 0.207, 0.107, 0.226], "2025-04-14": [0.108, 0.229, 0.078, 0.134, 0.018, 0.135, 0.017, 0.143, 0.018, 0.129, 0.019, 0.126, 0.019, 0.128, 0.018, 0.127, 0.017, 0.128, 0.017, 0.128, 0.066, 0.224, 0.132, 0.209], "2025-04-15": [0.135, 0.201, 0.125, 0.07, 0.081, 0.046, 0.1, 0.032, 0.132, 0.017, 0.122, 0.017, 0.117, 0.019, 0.112, 0.024, 0.104, 0.031, 0.096, 0.037, 0.136, 0.145, 0.191, 0.164], "2025-04-16": [0.152, 0.181, 0.12, 0.095, 0.03, 0.116, 0.02, 0.124, 0.022, 0.114, 0.017, 0.099, 0.052, 0.092, 0.036, 0.101, 0.03, 0.102, 0.029, 0.099, 0.076, 0.204, 0.145, 0.179], "2025-04-17": [0.133, 0.175, 0.114, 0.076, 0.058, 0.06, 0.081, 0.039, 0.107, 0.016, 0.121, 0.016, 0.112, 0.021, 0.095, 0.039, 0.069, 0.067, 0.045, 0.096, 0.059, 0.219, 0.11, 0.192], "2025-04-18": [0.138, 0.172, 0.144, 0.017, 0.132, 0.017, 0.098, 0.06, 0.048, 0.109, 0.016, 0.111, 0.038, 0.057, 0.088, 0.016, 0.124, 0.022, 0.074, 0.071, 0.065, 0.236, 0.108, 0.172], "2025-04-19": [0.169, 0.197, 0.106, 0.067, 0.096, 0.023, 0.131, 0.031, 0.067, 0.089, 0.017, 0.125, 0.019, 0.089, 0.061, 0.027, 0.119, 0.017, 0.105, 0.047, 0.093, 0.216, 0.122, 0.207], "2025-04-20": [0.155, 0.142, 0.183, 0.019, 0.088, 0.114, 0.603, 0.566, 0.109, 0.018, 0.105, 0.059, 0.018, 0.088, 0.091, 0.017, 0.127, 0.018, 0.094, 0.052, 0.098, 0.199, 0.123, 0.217], "2025-04-21": [0.122, 0.216, 0.099, 0.071, 0.075, 0.018, 0.131, 0.018, 0.081, 0.074, 0.022, 0.124, 0.017, 0.099, 0.047, 0.045, 0.105, 0.018, 0.113, 0.036, 0.096, 0.199, 0.127, 0.211], "2025-04-22": [0.149, 0.144, 0.176, 0.018, 0.108, 0.042, 0.288, 0.124, 0.018, 0.101, 0.047, 0.035, 0.111, 0.017, 0.096, 0.057, 0.025, 0.124, 0.017, 0.083, 0.113, 0.124, 0.246, 0.119], "2025-04-23": [0.144, 0.252, 0.08, 0.09, 0.062, 0.017, 0.135, 0.103, 0.071, 0.077, 0.018, 0.128, 0.021, 0.059, 0.097, 0.016, 0.128, 0.018, 0.07, 0.077, 0.062, 0.245, 0.117, 0.173], "2025-04-24": [0.22, 0.12, 0.2, 0.027, 0.058, 0.109, 0.017, 0.194, 0.09, 0.017, 0.128, 0.033, 0.046, 0.114, 0.017, 0.106, 0.05, 0.038, 0.127, 0.017, 0.163, 0.123, 0.212, 0.144], "2025-04-25": [0.133, 0.237, 0.082, 0.112, 0.045, 0.09, 0.058, 0.1, 0.064, 0.064, 0.077, 0.043, 0.102, 0.017, 0.131, 0.017, 0.107, 0.04, 0.088, 0.053, 0.123, 0.199, 0.162, 0.209], "2025-04-26": [0.127, 0.235, 0.082, 0.119, 0.041, 0.069, 0.106, 0.121, 0.112, 0.056, 0.065, 0.077, 0.047, 0.098, 0.029, 0.113, 0.017, 0.082, 0.099, 0.066, 0.103, 0.188, 0.136, 0.196], "2025-04-27": [0.142, 0.209, 0.104, 0.099, 0.042, 0.098, 0.061, 0.101, 0.05, 0.087, 0.059, 0.083, 0.053, 0.091, 0.054, 0.082, 0.068, 0.061, 0.086, 0.047, 0.151, 0.129, 0.246, 0.211], "2025-04-28": [0.174, 0.183, 0.131, 0.102, 0.025, 0.136, 0.017, 0.177, 0.046, 0.078, 0.074, 0.015, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.132, 0.239], "2025-04-29": [0.245, 0.238, 0.13, 0.072, 0.069, 0.068, 0.068, 0.079, 0.075, 0.073, 0.075, 0.069, 0.072, 0.077, 0.07, 0.072, 0.071, 0.073, 0.074, 0.074, 0.119, 0.169, 0.173, 0.169], "2025-04-30": [0.172, 0.177, 0.14, 0.075, 0.077, 0.075, 0.076, 0.082, 0.073, 0.076, 0.073, 0.072, 0.074, 0.074, 0.072, 0.071, 0.071, 0.071, 0.074, 0.067, 0.126, 0.177, 0.173, 0.184], "2025-05-01": [0.192, 0.177, 0.138, 0.074, 0.076, 0.074, 0.076, 0.065, 0.085, 0.083, 0.077, 0.073, 0.073, 0.077, 0.074, 0.075, 0.075, 0.068, 0.081, 0.076, 0.124, 0.18, 0.185, 0.181], "2025-05-02": [0.175, 0.177, 0.146, 0.078, 0.075, 0.075, 0.077, 0.098, 0.092, 0.088, 0.075, 0.075, 0.073, 0.077, 0.077, 0.075, 0.066, 0.078, 0.076, 0.075, 0.122, 0.191, 0.192, 0.19], "2025-05-03": [0.181, 0.193, 0.159, 0.099, 0.091, 0.092, 0.09, 0.097, 0.089, 0.083, 0.083, 0.085, 0.096, 0.087, 0.084, 0.092, 0.094, 0.093, 0.096, 0.093, 0.141, 0.198, 0.201, 0.18], "2025-05-04": [0.177, 0.175, 0.133, 0.067, 0.061, 0.087, 0.078, 0.079, 0.385, 0.104, 0.082, 0.077, 0.077, 0.068, 0.072, 0.069, 0.069, 0.057, 0.093, 0.083, 0.123, 0.183, 0.18, 0.167], "2025-05-05": [0.175, 0.171, 0.137, 0.072, 0.07, 0.068, 0.072, 0.346, 0.073, 0.08, 0.078, 0.078, 0.077, 0.078, 0.065, 0.066, 0.062, 0.074, 0.079, 0.075, 0.127, 0.171, 0.184, 0.183], "2025-05-06": [0.178, 0.174, 0.131, 0.065, 0.078, 0.082, 0.078, 0.16, 0.087, 0.079, 0.069, 0.037, 0.084, 0.079, 0.078, 0.083, 0.077, 0.068, 0.066, 0.067, 0.098, 0.187, 0.183, 0.138], "2025-05-07": [0.188, 0.183, 0.154, 0.08, 0.083, 0.08, 0.08, 0.196, 0.063, 0.063, 0.081, 0.077, 0.076, 0.078, 0.079, 0.078, 0.074, 0.07, 0.069, 0.065, 0.115, 0.176, 0.159, 0.158], "2025-05-08": [0.169, 0.175, 0.142, 0.079, 0.079, 0.145, 0.205, 0.074, 0.069, 0.071, 0.069, 0.069, 0.071, 0.07, 0.073, 0.072, 0.07, 0.067, 0.07, 0.072, 0.12, 0.164, 0.176, 0.18], "2025-05-09": [0.178, 0.185, 0.143, 0.079, 0.081, 0.074, 0.071, 0.141, 0.069, 0.07, 0.068, 0.067, 0.069, 0.069, 0.075, 0.076, 0.072, 0.069, 0.078, 0.078, 0.113, 0.165, 0.15, 0.154], "2025-05-10": [0.164, 0.165, 0.126, 0.065, 0.066, 0.07, 0.076, 0.082, 0.088, 0.077, 0.071, 0.043, 0.068, 0.079, 0.091, 0.075, 0.076, 0.077, 0.071, 0.167, 0.109, 0.164, 0.162, 0.195], "2025-05-11": [0.179, 0.174, 0.096, 0.073, 0.096, 0.038, 0.076, 0.178, 0.047, 0.071, 0.09, 0.067, 0.075, 0.075, 0.052, 0.089, 0.077, 0.08, 0.082, 0.069, 0.087, 0.182, 0.168, 0.176], "2025-05-12": [0.198, 0.165, 0.123, 0.092, 0.077, 0.083, 0.04, 0.202, 0.092, 0.056, 0.067, 0.05, 0.091, 0.081, 0.041, 0.07, 0.085, 0.067, 0.04, 0.086, 0.132, 0.115, 0.144, 0.169], "2025-05-13": [0.162, 0.14, 0.175, 0.179, 0.079, 0.044, 0.064, 0.181, 0.056, 0.056, 0.089, 0.067, 0.041, 0.092, 0.062, 0.04, 0.092, 0.063, 0.038, 0.086, 0.078, 0.054, 0.163, 0.178], "2025-05-14": [0.139, 0.162, 0.191, 0.127, 0.053, 0.093, 0.059, 0.113, 0.093, 0.061, 0.046, 0.086, 0.066, 0.036, 0.087, 0.072, 0.035, 0.09, 0.061, 0.047, 0.092, 0.075, 0.152, 0.189], "2025-05-15": [0.156, 0.146, 0.193, 0.141, 0.048, 0.094, 0.048, 0.145, 0.102, 0.032, 0.081, 0.096, 0.025, 0.084, 0.081, 0.025, 0.092, 0.07, 0.035, 0.09, 0.073, 0.06, 0.188, 0.173], "2025-05-16": [0.132, 0.196, 0.169, 0.124, 0.092, 0.069, 0.039, 0.159, 0.071, 0.046, 0.09, 0.074, 0.033, 0.086, 0.088, 0.037, 0.065, 0.083, 0.079, 0.052, 0.047, 0.111, 0.19, 0.158], "2025-05-17": [0.133, 0.181, 0.185, 0.142, 0.067, 0.049, 0.089, 0.075, 0.068, 0.066, 0.056, 0.085, 0.084, 0.073, 0.068, 0.067, 0.077, 0.081, 0.08, 0.077, 0.075, 0.1, 0.171, 0.175], "2025-05-18": [0.169, 0.171, 0.166, 0.165, 0.077, 0.077, 0.072, 0.078, 0.093, 0.066, 0.065, 0.065, 0.065, 0.068, 0.094, 0.088, 0.084, 0.078, 0.077, 0.072, 0.076, 0.099, 0.186, 0.188], "2025-05-19": [0.185, 0.175, 0.178, 0.161, 0.073, 0.076, 0.073, 0.076, 0.089, 0.074, 0.07, 0.075, 0.074, 0.072, 0.07, 0.073, 0.074, 0.072, 0.069, 0.068, 0.066, 0.09, 0.177, 0.178], "2025-05-20": [0.143, 0.193, 0.181, 0.158, 0.073, 0.074, 0.075, 0.073, 0.081, 0.072, 0.068, 0.071, 0.07, 0.069, 0.069, 0.07, 0.067, 0.068, 0.07, 0.076, 0.072, 0.095, 0.16, 0.174], "2025-05-21": [0.178, 0.175, 0.178, 0.158, 0.073, 0.068, 0.074, 0.075, 0.074, 0.068, 0.071, 0.069, 0.066, 0.068, 0.069, 0.069, 0.071, 0.07, 0.072, 0.069, 0.072, 0.097, 0.171, 0.174], "2025-05-22": [0.178, 0.172, 0.175, 0.164, 0.073, 0.07, 0.073, 0.072, 0.076, 0.072, 0.069, 0.072, 0.069, 0.07, 0.074, 0.073, 0.073, 0.07, 0.071, 0.072, 0.076, 0.103, 0.184, 0.163], "2025-05-23": [0.173, 0.173, 0.181, 0.161, 0.077, 0.078, 0.075, 0.076, 0.07, 0.073, 0.068, 0.068, 0.072, 0.067, 0.072, 0.067, 0.071, 0.071, 0.069, 0.072, 0.068, 0.093, 0.172, 0.167], "2025-05-24": [0.172, 0.177, 0.184, 0.158, 0.076, 0.073, 0.077, 0.073, 0.076, 0.073, 0.072, 0.078, 0.071, 0.072, 0.08, 0.069, 0.07, 0.068, 0.077, 0.068, 0.073, 0.098, 0.169, 0.199], "2025-05-25": [0.182, 0.178, 0.182, 0.165, 0.081, 0.078, 0.079, 0.079, 0.084, 0.079, 0.074, 0.076, 0.076, 0.071, 0.075, 0.073, 0.071, 0.074, 0.072, 0.073, 0.072, 0.095, 0.181, 0.179], "2025-05-26": [0.184, 0.183, 0.18, 0.167, 0.076, 0.075, 0.076, 0.079, 0.077, 0.073, 0.07, 0.075, 0.076, 0.075, 0.078, 0.077, 0.076, 0.078, 0.078, 0.077, 0.074, 0.099, 0.179, 0.173], "2025-05-27": [0.174, 0.177, 0.173, 0.158, 0.078, 0.081, 0.08, 0.083, 0.087, 0.074, 0.03, 0.084, 0.083, 0.081, 0.08, 0.076, 0.066, 0.067, 0.068, 0.067, 0.081, 0.102, 0.179, 0.179], "2025-05-28": [0.172, 0.169, 0.172, 0.16, 0.082, 0.083, 0.081, 0.073, 0.077, 0.071, 0.065, 0.068, 0.081, 0.083, 0.079, 0.079, 0.069, 0.065, 0.067, 0.065, 0.078, 0.116, 0.2, 0.183], "2025-05-29": [0.178, 0.176, 0.174, 0.161, 0.084, 0.083, 0.095, 0.098, 0.083, 0.075, 0.066, 0.067, 0.066, 0.083, 0.083, 0.082, 0.072, 0.069, 0.069, 0.067, 0.072, 0.109, 0.184, 0.18], "2025-05-30": [0.179, 0.17, 0.175, 0.157, 0.072, 0.08, 0.084, 0.086, 0.089, 0.075, 0.07, 0.07, 0.068, 0.071, 0.082, 0.082, 0.082, 0.084, 0.075, 0.069, 0.071, 0.097, 0.165, 0.176], "2025-05-31": [0.182, 0.189, 0.195, 0.168, 0.085, 0.07, 0.073, 0.073, 0.087, 0.083, 0.088, 0.083, 0.07, 0.074, 0.072, 0.072, 0.071, 0.086, 0.085, 0.084, 0.085, 0.11, 0.19, 0.181], "2025-06-01": [0.182, 0.182, 0.185, 0.165, 0.078, 0.083, 0.082, 0.084, 0.091, 0.083, 0.084, 0.081, 0.088, 0.086, 0.076, 0.079, 0.091, 0.077, 0.078, 0.08, 0.082, 0.12, 0.192, 0.186], "2025-06-02": [0.192, 0.19, 0.188, 0.171, 0.078, 0.08, 0.075, 0.077, 0.08, 0.08, 0.072, 0.082, 0.083, 0.085, 0.084, 0.081, 0.082, 0.078, 0.073, 0.072, 0.072, 0.1, 0.186, 0.174], "2025-06-03": [0.187, 0.189, 0.19, 0.174, 0.085, 0.079, 0.076, 0.076, 0.082, 0.072, 0.072, 0.084, 0.082, 0.085, 0.084, 0.076, 0.07, 0.076, 0.071, 0.086, 0.071, 0.093, 0.177, 0.188], "2025-06-04": [0.188, 0.188, 0.192, 0.172, 0.073, 0.073, 0.074, 0.077, 0.072, 0.073, 0.082, 0.08, 0.081, 0.082, 0.081, 0.073, 0.071, 0.069, 0.071, 0.074, 0.074, 0.108, 0.18, 0.188], "2025-06-05": [0.184, 0.174, 0.172, 0.161, 0.071, 0.073, 0.083, 0.088, 0.093, 0.085, 0.071, 0.07, 0.069, 0.07, 0.071, 0.078, 0.082, 0.081, 0.083, 0.078, 0.07, 0.097, 0.169, 0.184], "2025-06-06": [0.177, 0.181, 0.186, 0.171, 0.082, 0.082, 0.083, 0.075, 0.078, 0.075, 0.069, 0.071, 0.069, 0.071, 0.082, 0.08, 0.08, 0.081, 0.08, 0.073, 0.07, 0.1, 0.176, 0.17], "2025-06-07": [0.181, 0.189, 0.188, 0.171, 0.085, 0.095, 0.092, 0.076, 0.075, 0.071, 0.071, 0.07, 0.068, 0.078, 0.084, 0.096, 0.082, 0.08, 0.077, 0.073, 0.07, 0.101, 0.179, 0.175], "2025-06-08": [0.185, 0.206, 0.208, 0.189, 0.098, 0.096, 0.096, 0.096, 0.098, 0.098, 0.093, 0.087, 0.086, 0.091, 0.095, 0.088, 0.094, 0.088, 0.09, 0.096, 0.094, 0.11, 0.188, 0.185], "2025-06-09": [0.186, 0.184, 0.186, 0.16, 0.074, 0.067, 0.073, 0.069, 0.076, 0.072, 0.07, 0.068, 0.073, 0.081, 0.08, 0.077, 0.079, 0.08, 0.07, 0.069, 0.072, 0.097, 0.175, 0.175], "2025-06-10": [0.181, 0.179, 0.18, 0.166, 0.081, 0.081, 0.076, 0.071, 0.073, 0.071, 0.07, 0.071, 0.071, 0.072, 0.071, 0.08, 0.079, 0.078, 0.078, 0.079, 0.08, 0.1, 0.181, 0.186], "2025-06-11": [0.184, 0.185, 0.182, 0.162, 0.079, 0.075, 0.074, 0.074, 0.07, 0.074, 0.072, 0.069, 0.074, 0.073, 0.078, 0.077, 0.079, 0.077, 0.08, 0.077, 0.077, 0.103, 0.179, 0.178], "2025-06-12": [0.166, 0.172, 0.177, 0.158, 0.077, 0.075, 0.075, 0.07, 0.073, 0.074, 0.071, 0.071, 0.071, 0.074, 0.079, 0.078, 0.078, 0.076, 0.079, 0.077, 0.079, 0.097, 0.173, 0.173], "2025-06-13": [0.175, 0.173, 0.176, 0.153, 0.079, 0.081, 0.079, 0.08, 0.078, 0.078, 0.078, 0.077, 0.074, 0.073, 0.07, 0.072, 0.074, 0.07, 0.07, 0.071, 0.069, 0.098, 0.175, 0.179], "2025-06-14": [0.184, 0.186, 0.186, 0.162, 0.079, 0.08, 0.079, 0.077, 0.077, 0.077, 0.074, 0.072, 0.076, 0.072, 0.071, 0.071, 0.07, 0.067, 0.073, 0.069, 0.075, 0.096, 0.176, 0.18], "2025-06-15": [0.186, 0.183, 0.186, 0.166, 0.077, 0.076, 0.077, 0.077, 0.076, 0.077, 0.075, 0.074, 0.076, 0.075, 0.073, 0.071, 0.073, 0.073, 0.074, 0.072, 0.073, 0.099, 0.172, 0.172], "2025-06-16": [0.183, 0.182, 0.179, 0.164, 0.075, 0.074, 0.075, 0.076, 0.076, 0.073, 0.074, 0.073, 0.075, 0.079, 0.075, 0.074, 0.075, 0.076, 0.074, 0.073, 0.07, 0.099, 0.174, 0.174], "2025-06-17": [0.17, 0.178, 0.177, 0.158, 0.072, 0.072, 0.073, 0.071, 0.076, 0.078, 0.076, 0.055, 0.091, 0.074, 0.072, 0.071, 0.074, 0.072, 0.074, 0.076, 0.08, 0.107, 0.175, 0.171], "2025-06-18": [0.177, 0.182, 0.179, 0.203, 0.2, 0.202, 0.221, 0.264, 0.169, 0.133, 0.102, 0.0, 0.0, 0.11, 0.084, 0.076, 0.077, 0.077, 0.078, 0.075, 0.076, 0.102, 0.177, 0.179], "2025-06-19": [0.177, 0.178, 0.181, 0.166, 0.079, 0.081, 0.082, 0.081, 0.081, 0.08, 0.079, 0.078, 0.08, 0.081, 0.081, 0.081, 0.081, 0.08, 0.08, 0.079, 0.078, 0.109, 0.194, 0.194], "2025-06-20": [0.19, 0.194, 0.198, 0.182, 0.096, 0.098, 0.096, 0.095, 0.092, 0.093, 0.092, 0.087, 0.079, 0.082, 0.081, 0.079, 0.08, 0.08, 0.078, 0.079, 0.079, 0.109, 0.184, 0.183], "2025-06-21": [0.182, 0.187, 0.191, 0.172, 0.082, 0.083, 0.082, 0.081, 0.081, 0.081, 0.08, 0.075, 0.079, 0.085, 0.08, 0.079, 0.074, 0.079, 0.075, 0.079, 0.077, 0.104, 0.177, 0.176], "2025-06-22": [0.192, 0.183, 0.18, 0.164, 0.078, 0.08, 0.076, 0.076, 0.08, 0.079, 0.076, 0.082, 0.081, 0.083, 0.084, 0.083, 0.081, 0.081, 0.082, 0.086, 0.081, 0.109, 0.217, 0.266], "2025-06-23": [0.158, 0.207, 0.204, 0.179, 0.092, 0.094, 0.088, 0.085, 0.087, 0.079, 0.077, 0.079, 0.079, 0.077, 0.079, 0.076, 0.078, 0.082, 0.088, 0.085, 0.085, 0.109, 0.18, 0.185], "2025-06-24": [0.192, 0.178, 0.182, 0.165, 0.08, 0.079, 0.078, 0.081, 0.091, 0.083, 0.081, 0.079, 0.08, 0.081, 0.086, 0.083, 0.082, 0.081, 0.084, 0.084, 0.077, 0.107, 0.189, 0.195], "2025-06-25": [0.194, 0.184, 0.185, 0.167, 0.081, 0.086, 0.088, 0.098, 0.089, 0.08, 0.085, 0.083, 0.081, 0.083, 0.082, 0.083, 0.084, 0.079, 0.078, 0.076, 0.078, 0.107, 0.175, 0.178], "2025-06-26": [0.172, 0.177, 0.176, 0.161, 0.079, 0.083, 0.084, 0.083, 0.089, 0.083, 0.081, 0.08, 0.081, 0.082, 0.084, 0.082, 0.08, 0.081, 0.082, 0.083, 0.078, 0.104, 0.18, 0.191], "2025-06-27": [0.19, 0.191, 0.187, 0.165, 0.074, 0.082, 0.086, 0.086, 0.089, 0.081, 0.081, 0.081, 0.085, 0.088, 0.086, 0.076, 0.077, 0.074, 0.077, 0.075, 0.078, 0.102, 0.195, 0.197], "2025-06-28": [0.21, 0.207, 0.21, 0.19, 0.092, 0.09, 0.092, 0.091, 0.096, 0.103, 0.104, 0.098, 0.101, 0.112, 0.108, 0.091, 0.09, 0.091, 0.091, 0.091, 0.089, 0.133, 0.211, 0.216], "2025-06-29": [0.211, 0.196, 0.193, 0.153, 0.091, 0.089, 0.091, 0.09, 0.093, 0.078, 0.075, 0.075, 0.074, 0.076, 0.083, 0.093, 0.094, 0.097, 0.091, 0.073, 0.074, 0.101, 0.193, 0.191], "2025-06-30": [0.198, 0.205, 0.189, 0.164, 0.076, 0.093, 0.098, 0.101, 0.084, 0.072, 0.072, 0.071, 0.091, 0.094, 0.094, 0.085, 0.072, 0.071, 0.071, 0.093, 0.094, 0.129, 0.17, 0.169], "2025-07-01": [0.205, 0.191, 0.173, 0.152, 0.087, 0.095, 0.093, 0.098, 0.076, 0.073, 0.074, 0.074, 0.09, 0.094, 0.097, 0.085, 0.075, 0.073, 0.074, 0.096, 0.102, 0.129, 0.172, 0.181], "2025-07-02": [0.188, 0.216, 0.197, 0.177, 0.073, 0.074, 0.074, 0.078, 0.093, 0.09, 0.09, 0.09, 0.082, 0.077, 0.075, 0.072, 0.082, 0.094, 0.096, 0.095, 0.076, 0.112, 0.178, 0.167], "2025-07-03": [0.198, 0.171, 0.173, 0.185, 0.068, 0.081, 0.094, 0.065, 0.091, 0.083, 0.063, 0.097, 0.07, 0.078, 0.094, 0.062, 0.097, 0.069, 0.082, 0.084, 0.07, 0.12, 0.164, 0.19], "2025-07-04": [0.163, 0.175, 0.198, 0.148, 0.096, 0.081, 0.071, 0.101, 0.069, 0.086, 0.094, 0.062, 0.092, 0.087, 0.069, 0.098, 0.07, 0.08, 0.095, 0.061, 0.096, 0.114, 0.169, 0.215], "2025-07-05": [0.195, 0.193, 0.206, 0.152, 0.085, 0.099, 0.067, 0.088, 0.093, 0.065, 0.091, 0.088, 0.063, 0.097, 0.084, 0.069, 0.096, 0.096, 0.066, 0.085, 0.102, 0.103, 0.278, 0.208], "2025-07-06": [0.186, 0.208, 0.204, 0.151, 0.087, 0.102, 0.071, 0.088, 0.103, 0.067, 0.094, 0.092, 0.083, 0.082, 0.102, 0.067, 0.087, 0.101, 0.069, 0.082, 0.099, 0.093, 0.182, 0.203], "2025-07-07": [0.182, 0.184, 0.208, 0.162, 0.082, 0.102, 0.072, 0.08, 0.101, 0.069, 0.077, 0.097, 0.065, 0.082, 0.097, 0.065, 0.081, 0.096, 0.066, 0.079, 0.097, 0.097, 0.187, 0.206], "2025-07-08": [0.178, 0.183, 0.211, 0.167, 0.074, 0.102, 0.077, 0.082, 0.103, 0.071, 0.081, 0.096, 0.064, 0.086, 0.092, 0.062, 0.092, 0.086, 0.064, 0.097, 0.079, 0.096, 0.208, 0.182], "2025-07-09": [0.18, 0.201, 0.165, 0.162, 0.099, 0.068, 0.084, 0.1, 0.069, 0.088, 0.088, 0.063, 0.1, 0.078, 0.075, 0.098, 0.064, 0.085, 0.091, 0.064, 0.093, 0.111, 0.174, 0.194], "2025-07-10": [0.177, 0.174, 0.205, 0.158, 0.079, 0.102, 0.064, 0.09, 0.098, 0.069, 0.088, 0.086, 0.063, 0.099, 0.075, 0.072, 0.098, 0.07, 0.075, 0.097, 0.066, 0.106, 0.195, 0.173], "2025-07-11": [0.199, 0.196, 0.163, 0.18, 0.085, 0.066, 0.098, 0.082, 0.07, 0.097, 0.077, 0.069, 0.097, 0.07, 0.075, 0.096, 0.066, 0.078, 0.095, 0.063, 0.083, 0.114, 0.173, 0.212], "2025-07-12": [0.196, 0.171, 0.203, 0.164, 0.072, 0.101, 0.075, 0.077, 0.104, 0.066, 0.084, 0.089, 0.065, 0.097, 0.082, 0.073, 0.099, 0.071, 0.076, 0.098, 0.068, 0.101, 0.183, 0.161], "2025-07-13": [0.174, 0.198, 0.159, 0.169, 0.095, 0.064, 0.086, 0.089, 0.063, 0.094, 0.083, 0.064, 0.097, 0.102, 0.073, 0.107, 0.078, 0.095, 0.086, 0.081, 0.102, 0.095, 0.206, 0.176], "2025-07-14": [0.2, 0.189, 0.173, 0.187, 0.078, 0.075, 0.1, 0.066, 0.085, 0.093, 0.065, 0.085, 0.084, 0.061, 0.094, 0.077, 0.063, 0.095, 0.073, 0.065, 0.094, 0.097, 0.162, 0.194], "2025-07-15": [0.197, 0.187, 0.205, 0.149, 0.081, 0.097, 0.067, 0.084, 0.096, 0.069, 0.077, 0.095, 0.065, 0.083, 0.092, 0.066, 0.096, 0.075, 0.066, 0.095, 0.069, 0.095, 0.194, 0.171], "2025-07-16": [0.167, 0.2, 0.185, 0.153, 0.093, 0.087, 0.063, 0.083, 0.096, 0.07, 0.066, 0.093, 0.076, 0.064, 0.083, 0.091, 0.065, 0.069, 0.093, 0.077, 0.065, 0.109, 0.177, 0.167], "2025-07-17": [0.167, 0.195, 0.194, 0.152, 0.075, 0.095, 0.078, 0.066, 0.088, 0.093, 0.062, 0.072, 0.095, 0.072, 0.069, 0.094, 0.077, 0.065, 0.089, 0.087, 0.06, 0.107, 0.186, 0.163], "2025-07-18": [0.17, 0.192, 0.173, 0.144, 0.096, 0.081, 0.07, 0.091, 0.087, 0.063, 0.077, 0.094, 0.065, 0.073, 0.094, 0.069, 0.067, 0.094, 0.072, 0.066, 0.095, 0.103, 0.161, 0.192], "2025-07-19": [0.184, 0.163, 0.195, 0.172, 0.065, 0.086, 0.092, 0.069, 0.082, 0.095, 0.063, 0.072, 0.094, 0.063, 0.079, 0.095, 0.063, 0.082, 0.09, 0.075, 0.079, 0.124, 0.168, 0.191], "2025-07-20": [0.205, 0.174, 0.178, 0.186, 0.068, 0.074, 0.098, 0.07, 0.071, 0.097, 0.075, 0.063, 0.094, 0.08, 0.066, 0.09, 0.086, 0.064, 0.085, 0.087, 0.063, 0.114, 0.183, 0.154], "2025-07-21": [0.187, 0.19, 0.17, 0.166, 0.096, 0.065, 0.071, 0.096, 0.077, 0.063, 0.09, 0.079, 0.063, 0.082, 0.091, 0.061, 0.071, 0.093, 0.068, 0.062, 0.09, 0.106, 0.158, 0.179], "2025-07-22": [0.185, 0.167, 0.179, 0.18, 0.069, 0.065, 0.094, 0.08, 0.068, 0.082, 0.085, 0.06, 0.076, 0.091, 0.065, 0.065, 0.091, 0.073, 0.06, 0.083, 0.09, 0.084, 0.173, 0.19], "2025-07-23": [0.172, 0.158, 0.186, 0.165, 0.062, 0.077, 0.092, 0.07, 0.071, 0.087, 0.085, 0.06, 0.07, 0.094, 0.07, 0.06, 0.088, 0.082, 0.063, 0.066, 0.092, 0.109, 0.152, 0.174], "2025-07-24": [0.191, 0.168, 0.169, 0.174, 0.09, 0.065, 0.068, 0.095, 0.081, 0.068, 0.073, 0.088, 0.072, 0.065, 0.078, 0.089, 0.062, 0.064, 0.091, 0.072, 0.061, 0.107, 0.172, 0.151], "2025-07-25": [0.165, 0.188, 0.163, 0.142, 0.088, 0.086, 0.063, 0.09, 0.093, 0.068, 0.062, 0.09, 0.078, 0.061, 0.085, 0.084, 0.061, 0.073, 0.091, 0.067, 0.064, 0.119, 0.168, 0.163], "2025-07-26": [0.189, 0.177, 0.163, 0.168, 0.087, 0.062, 0.077, 0.094, 0.07, 0.068, 0.094, 0.054, 0.086, 0.062, 0.082, 0.085, 0.065, 0.078, 0.084, 0.063, 0.094, 0.109, 0.183, 0.193], "2025-07-27": [0.195, 0.171, 0.173, 0.177, 0.048, 0.099, 0.079, 0.063, 0.098, 0.073, 0.065, 0.095, 0.068, 0.074, 0.094, 0.062, 0.075, 0.093, 0.065, 0.067, 0.092, 0.115, 0.162, 0.199], "2025-07-28": [0.183, 0.171, 0.199, 0.163, 0.074, 0.095, 0.067, 0.073, 0.108, 0.089, 0.064, 0.094, 0.069, 0.069, 0.095, 0.064, 0.073, 0.091, 0.066, 0.081, 0.096, 0.1, 0.204, 0.207], "2025-07-29": [0.173, 0.191, 0.186, 0.152, 0.095, 0.081, 0.062, 0.096, 0.077, 0.064, 0.096, 0.065, 0.074, 0.093, 0.059, 0.083, 0.086, 0.059, 0.088, 0.077, 0.069, 0.122, 0.175, 0.182], "2025-07-30": [0.196, 0.168, 0.162, 0.174, 0.066, 0.076, 0.098, 0.065, 0.077, 0.092, 0.062, 0.075, 0.091, 0.063, 0.08, 0.087, 0.059, 0.084, 0.086, 0.06, 0.082, 0.117, 0.159, 0.168], "2025-07-31": [0.182, 0.16, 0.187, 0.174, 0.064, 0.083, 0.091, 0.068, 0.097, 0.093, 0.068, 0.1, 0.077, 0.078, 0.1, 0.069, 0.079, 0.1, 0.068, 0.085, 0.097, 0.092, 0.195, 0.203], "2025-08-01": [0.178, 0.203, 0.178, 0.161, 0.103, 0.07, 0.087, 0.1, 0.065, 0.091, 0.087, 0.061, 0.098, 0.083, 0.069, 0.096, 0.075, 0.074, 0.097, 0.084, 0.065, 0.127, 0.201, 0.183], "2025-08-02": [0.213, 0.203, 0.192, 0.185, 0.113, 0.082, 0.084, 0.1, 0.09, 0.085, 0.073, 0.094, 1.256, 1.439, 1.449, 0.994, 0.781, 0.746, 0.754, 0.292, 0.088, 0.104, 0.19, 0.203], "2025-08-03": [0.37, 0.183, 0.205, 0.185, 0.072, 0.084, 0.101, 0.085, 0.073, 0.099, 0.079, 0.066, 0.099, 0.096, 0.068, 0.105, 0.085, 0.075, 0.103, 0.075, 0.081, 0.486, 0.514, 0.2], "2025-08-04": [0.208, 0.174, 0.197, 0.183, 0.069, 0.093, 0.097, 0.074, 0.103, 0.087, 0.063, 0.099, 0.08, 0.808, 0.8, 0.777, 0.752, 0.78, 0.771, 0.653, 0.784, 0.643, 0.171, 0.202], "2025-08-05": [0.179, 0.18, 0.205, 0.156, 0.082, 0.102, 0.066, 0.09, 0.094, 0.064, 0.088, 0.085, 0.062, 0.1, 0.076, 0.071, 0.097, 0.451, 0.821, 0.844, 0.783, 0.759, 0.852, 0.754], "2025-08-06": [0.172, 0.201, 0.179, 0.156, 0.101, 0.082, 0.072, 0.112, 0.084, 0.066, 0.099, 0.081, 0.067, 0.1, 0.088, 0.069, 0.078, 0.272, 0.775, 0.732, 0.701, 0.618, 0.167, 0.196], "2025-08-07": [0.197, 0.172, 0.192, 0.185, 0.071, 0.08, 0.103, 0.088, 0.074, 0.098, 0.082, 0.067, 0.095, 0.089, 0.065, 0.089, 0.094, 0.063, 0.085, 0.097, 0.067, 0.106, 0.194, 0.177], "2025-08-08": [0.162, 0.202, 0.193, 0.149, 0.098, 0.091, 0.069, 0.087, 0.102, 0.067, 0.074, 0.095, 0.077, 0.068, 0.097, 0.082, 0.067, 0.089, 0.092, 0.065, 0.078, 0.134, 0.232, 0.177], "2025-08-09": [0.194, 0.201, 0.17, 0.175, 0.1, 0.073, 0.08, 0.1, 0.081, 0.075, 0.255, 0.104, 0.073, 0.098, 0.079, 0.066, 0.097, 0.093, 0.067, 0.076, 0.099, 0.529, 0.178, 0.191], "2025-08-10": [0.195, 0.174, 0.171, 0.179, 0.106, 0.072, 0.07, 0.093, 0.094, 0.07, 0.075, 0.09, 0.246, 1.439, 1.755, 1.286, 0.935, 0.596, 0.778, 0.575, 0.715, 0.555, 0.492, 0.319], "2025-08-11": [0.195, 0.176, 0.184, 0.186, 0.091, 0.078, 0.079, 0.096, 0.103, 0.08, 0.066, 0.081, 0.093, 0.083, 0.069, 0.069, 0.922, 0.801, 0.782, 0.528, 0.744, 0.679, 0.522, 0.364], "2025-08-12": [0.389, 0.183, 0.193, 0.175, 0.07, 0.072, 0.082, 0.094, 0.096, 0.066, 0.074, 0.095, 0.094, 0.072, 0.072, 0.093, 0.096, 0.079, 0.18, 0.616, 0.561, 0.098, 0.198, 0.215], "2025-08-13": [0.205, 0.178, 0.186, 0.185, 0.094, 0.071, 0.075, 0.105, 0.102, 0.083, 0.07, 0.084, 0.093, 0.091, 0.071, 0.443, 0.384, 0.094, 1.009, 0.841, 0.842, 0.795, 0.809, 0.512], "2025-08-14": [0.17, 0.188, 0.201, 0.175, 0.071, 0.076, 0.097, 0.096, 0.069, 0.07, 0.084, 0.091, 0.085, 0.066, 0.074, 0.092, 0.091, 0.07, 0.068, 1.113, 1.497, 0.86, 0.784, 0.188], "2025-08-15": [0.18, 0.195, 0.201, 0.17, 0.069, 0.084, 0.098, 0.089, 0.095, 0.095, 0.12, 0.1, 0.097, 0.098, 0.074, 0.076, 0.091, 0.097, 0.096, 0.074, 0.072, 0.119, 0.214, 0.212], "2025-08-16": [0.197, 0.186, 0.202, 0.185, 0.089, 0.074, 0.074, 0.094, 0.095, 0.083, 0.075, 0.093, 0.071, 0.712, 0.694, 0.681, 0.715, 0.468, 0.784, 0.983, 0.807, 0.787, 0.503, 0.277], "2025-08-17": [0.273, 0.262, 0.258, 0.238, 0.153, 0.152, 0.15, 0.157, 0.151, 0.151, 0.147, 0.472, 0.825, 1.308, 1.035, 1.013, 0.82, 0.877, 0.77, 0.36, 0.171, 0.184, 0.259, 0.256], "2025-08-18": [0.257, 0.253, 0.255, 0.237, 0.149, 0.149, 0.103, 0.019, 0.017, 0.017, 0.015, 0.116, 0.146, 0.146, 0.146, 0.144, 0.145, 0.144, 0.143, 0.14, 0.143, 0.18, 0.254, 0.245], "2025-08-19": [0.251, 0.25, 0.252, 0.236, 0.148, 0.146, 0.146, 0.151, 0.144, 0.144, 0.146, 0.141, 0.061, 0.016, 0.016, 0.015, 0.058, 0.152, 0.147, 0.146, 0.147, 0.342, 0.821, 0.302], "2025-08-20": [0.249, 0.253, 0.261, 0.234, 0.147, 0.114, 0.015, 0.019, 0.016, 0.063, 0.151, 0.146, 0.143, 0.146, 0.147, 0.144, 0.144, 0.144, 0.142, 0.142, 0.144, 0.167, 0.191, 0.273], "2025-08-21": [0.12, 0.171, 0.255, 0.235, 0.151, 0.151, 0.148, 0.151, 0.15, 0.143, 0.046, 0.015, 0.016, 0.087, 0.147, 0.146, 0.145, 0.145, 0.143, 0.142, 0.14, 0.115, 0.113, 0.108], "2025-08-22": [0.185, 0.241, 0.251, 0.232, 0.147, 0.147, 0.146, 0.092, 0.021, 0.018, 0.109, 0.145, 0.146, 0.146, 0.147, 0.144, 0.142, 0.093, 0.015, 0.015, 0.102, 0.178, 0.253, 0.392], "2025-08-23": [0.254, 0.252, 0.255, 0.237, 0.149, 0.149, 0.058, 0.016, 0.016, 0.089, 0.146, 0.145, 0.641, 0.764, 0.782, 0.778, 0.662, 0.302, 0.149, 0.146, 0.146, 0.178, 0.252, 0.245], "2025-08-24": [0.25, 0.246, 0.248, 0.169, 0.015, 0.016, 0.015, 0.134, 0.151, 0.152, 0.148, 0.148, 0.588, 0.714, 0.71, 0.716, 0.715, 0.414, 0.415, 0.022, 0.016, 0.126, 0.254, 0.252], "2025-08-25": [0.256, 0.249, 0.259, 0.237, 0.15, 0.056, 0.015, 0.094, 0.153, 0.146, 0.144, 0.143, 0.04, 0.017, 0.016, 0.092, 0.147, 0.145, 0.143, 0.143, 0.146, 0.68, 0.853, 0.477], "2025-08-26": [0.247, 0.223, 0.124, 0.104, 0.016, 0.13, 0.15, 0.152, 0.153, 0.151, 0.145, 0.052, 0.015, 0.017, 0.087, 0.148, 0.145, 0.144, 0.143, 0.142, 0.045, 0.057, 0.126, 0.223], "2025-08-27": [0.246, 0.241, 0.252, 0.241, 0.16, 0.095, 0.017, 0.019, 0.045, 0.152, 0.145, 0.145, 0.144, 0.145, 0.053, 0.016, 0.016, 0.103, 0.145, 0.148, 0.147, 0.176, 0.247, 0.117], "2025-08-28": [0.121, 0.121, 0.257, 0.239, 0.15, 0.15, 0.148, 0.091, 0.015, 0.019, 0.058, 0.148, 0.146, 0.147, 0.145, 0.115, 0.016, 0.015, 0.047, 0.151, 0.146, 0.179, 0.254, 0.254], "2025-08-29": [0.12, 0.119, 0.122, 0.231, 0.15, 0.149, 0.149, 0.152, 0.031, 0.021, 0.016, 0.132, 0.146, 0.146, 0.148, 0.144, 0.045, 0.016, 0.015, 0.126, 0.144, 0.177, 0.237, 0.237], "2025-08-30": [0.129, 0.113, 0.118, 0.226, 0.145, 0.148, 0.148, 0.147, 0.042, 0.018, 0.017, 0.127, 0.145, 0.147, 0.148, 0.148, 0.065, 0.016, 0.015, 0.101, 0.155, 0.179, 0.249, 0.251], "2025-08-31": [0.221, 0.122, 0.125, 0.135, 0.155, 0.15, 0.149, 0.147, 0.146, 0.019, 0.038, 0.015, 0.153, 0.149, 0.15, 0.149, 0.149, 0.032, 0.015, 0.019, 0.13, 0.178, 0.249, 0.253], "2025-09-01": [0.248, 0.115, 0.12, 0.101, 0.155, 0.15, 0.15, 0.149, 0.067, 0.023, 0.016, 0.115, 0.144, 0.144, 0.144, 0.024, 0.016, 0.053, 0.146, 0.143, 0.146, 0.148, 0.117, 0.098], "2025-09-02": [0.185, 0.252, 0.253, 0.237, 0.149, 0.026, 0.016, 0.029, 0.154, 0.145, 0.143, 0.097, 0.016, 0.016, 0.124, 0.142, 0.142, 0.138, 0.015, 0.015, 0.071, 0.23, 0.243, 0.243], "2025-09-03": [0.249, 0.118, 0.123, 0.082, 0.153, 0.149, 0.147, 0.119, 0.074, 0.016, 0.09, 0.144, 0.147, 0.145, 0.051, 0.016, 0.029, 0.149, 0.143, 0.145, 0.111, 0.105, 0.128, 0.219], "2025-09-04": [0.257, 0.25, 0.25, 0.097, 0.017, 0.018, 0.136, 0.155, 0.147, 0.136, 0.017, 0.016, 0.084, 0.148, 0.145, 0.142, 0.016, 0.018, 0.074, 0.146, 0.144, 0.223, 0.144, 0.122], "2025-09-05": [0.156, 0.247, 0.25, 0.176, 0.068, 0.017, 0.017, 0.151, 0.147, 0.144, 0.076, 0.017, 0.024, 0.151, 0.145, 0.14, 0.065, 0.017, 0.028, 0.149, 0.145, 0.228, 0.239, 0.126], "2025-09-06": [0.124, 0.175, 0.258, 0.18, 0.149, 0.098, 0.018, 0.018, 0.101, 0.148, 0.145, 0.144, 0.034, 0.018, 0.038, 0.154, 0.148, 0.149, 0.149, 0.052, 0.021, 0.106, 0.233, 0.251], "2025-09-07": [0.251, 0.253, 0.168, 0.048, 0.017, 0.128, 0.149, 0.148, 0.146, 0.027, 0.169, 0.151, 0.146, 0.147, 0.148, 0.472, 0.543, 0.028, 0.156, 0.147, 0.148, 0.409, 0.608, 0.643], "2025-09-08": [0.22, 0.253, 0.258, 0.141, 0.019, 0.018, 0.136, 0.157, 0.156, 0.02, 0.018, 0.112, 0.144, 0.146, 0.144, 0.142, 0.142, 0.059, 0.018, 0.053, 0.15, 0.227, 0.169, 0.118], "2025-09-09": [0.156, 0.253, 0.25, 0.156, 0.021, 0.019, 0.128, 0.16, 0.148, 0.026, 0.018, 0.102, 0.144, 0.143, 0.054, 0.017, 0.081, 0.143, 0.143, 0.096, 0.016, 0.107, 0.254, 0.249], "2025-09-10": [0.248, 0.174, 0.12, 0.057, 0.154, 0.148, 0.147, 0.034, 0.017, 0.077, 0.144, 0.142, 0.059, 0.018, 0.066, 0.142, 0.134, 0.018, 0.017, 0.141, 0.144, 0.118, 0.121, 0.25], "2025-09-11": [0.264, 0.264, 0.14, 0.062, 0.136, 0.162, 0.158, 0.033, 0.033, 0.14, 0.158, 0.058, 0.032, 0.137, 0.151, 0.141, 0.021, 0.017, 0.125, 0.143, 0.112, 0.102, 0.141, 0.252], "2025-09-12": [0.255, 0.245, 0.122, 0.046, 0.134, 0.148, 0.146, 0.036, 0.021, 0.094, 0.144, 0.098, 0.017, 0.053, 0.146, 0.13, 0.017, 0.03, 0.149, 0.144, 0.087, 0.112, 0.184, 0.261], "2025-09-13": [0.262, 0.188, 0.135, 0.11, 0.164, 0.162, 0.112, 0.032, 0.04, 0.168, 0.16, 0.152, 0.033, 0.032, 0.125, 0.159, 0.16, 0.081, 0.031, 0.044, 0.147, 0.227, 0.246, 0.135], "2025-09-14": [0.123, 0.187, 0.257, 0.177, 0.119, 0.018, 0.018, 0.115, 0.149, 0.15, 0.03, 0.017, 0.1, 0.147, 0.147, 0.109, 0.018, 0.018, 0.131, 0.145, 0.463, 0.308, 0.121, 0.121], "2025-09-15": [0.229, 0.258, 0.253, 0.108, 0.022, 0.025, 0.153, 0.121, 0.025, 0.037, 0.148, 0.066, 0.017, 0.125, 0.144, 0.022, 0.043, 0.147, 0.102, 0.026, 0.114, 0.24, 0.243, 0.243], "2025-09-16": [0.24, 0.122, 0.117, 0.147, 0.148, 0.034, 0.018, 0.153, 0.104, 0.04, 0.1, 0.142, 0.03, 0.047, 0.144, 0.139, 0.017, 0.059, 0.145, 0.144, 0.119, 0.099, 0.165, 0.264], "2025-09-17": [0.256, 0.233, 0.124, 0.054, 0.157, 0.151, 0.11, 0.03, 0.053, 0.151, 0.12, 0.017, 0.047, 0.147, 0.144, 0.142, 0.018, 0.017, 0.136, 0.144, 0.144, 0.145, 0.131, 0.232], "2025-09-18": [0.207, 0.117, 0.134, 0.177, 0.15, 0.093, 0.018, 0.064, 0.15, 0.144, 0.063, 0.017, 0.086, 0.144, 0.143, 0.074, 0.017, 0.074, 0.146, 0.146, 0.114, 0.098, 0.112, 0.25], "2025-09-19": [0.246, 0.247, 0.162, 0.045, 0.076, 0.15, 0.147, 0.115, 0.018, 0.022, 0.147, 0.142, 0.092, 0.018, 0.071, 0.141, 0.141, 0.113, 0.016, 0.421, 0.756, 0.25, 0.257, 0.254], "2025-09-20": [0.247, 0.152, 0.109, 0.059, 0.152, 0.147, 0.146, 0.052, 0.018, 0.065, 0.147, 0.143, 0.119, 0.018, 0.017, 0.14, 0.148, 0.145, 0.056, 0.017, 0.076, 0.235, 0.25, 0.256], "2025-09-21": [0.122, 0.119, 0.204, 0.179, 0.149, 0.098, 0.019, 0.077, 0.156, 0.126, 0.017, 0.017, 0.141, 0.148, 0.148, 0.026, 0.018, 0.106, 0.146, 0.138, 0.017, 0.098, 0.22, 0.241], "2025-09-22": [0.168, 0.119, 0.194, 0.178, 0.133, 0.017, 0.016, 0.151, 0.143, 0.088, 0.017, 0.05, 0.143, 0.142, 0.051, 0.016, 0.095, 0.141, 0.103, 0.016, 0.049, 0.22, 0.239, 0.188], "2025-09-23": [0.133, 0.126, 0.255, 0.176, 0.124, 0.017, 0.018, 0.124, 0.15, 0.136, 0.017, 0.016, 0.147, 0.142, 0.064, 0.017, 0.09, 0.142, 0.132, 0.016, 0.017, 0.219, 0.233, 0.163], "2025-09-24": [0.107, 0.169, 0.247, 0.159, 0.017, 0.02, 0.146, 0.129, 0.017, 0.041, 0.144, 0.141, 0.035, 0.017, 0.125, 0.14, 0.089, 0.017, 0.068, 0.141, 0.142, 0.105, 0.106, 0.221], "2025-09-25": [0.243, 0.243, 0.121, 0.045, 0.126, 0.146, 0.119, 0.029, 0.018, 0.136, 0.14, 0.072, 0.017, 0.068, 0.144, 0.141, 0.059, 0.017, 0.078, 0.142, 0.138, 0.098, 0.103, 0.227], "2025-09-26": [0.25, 0.25, 0.2, 0.045, 0.018, 0.13, 0.145, 0.145, 0.017, 0.017, 0.093, 0.144, 0.133, 0.017, 0.018, 0.123, 0.142, 0.132, 0.017, 0.016, 0.121, 0.223, 0.202, 0.115], "2025-09-27": [0.128, 0.237, 0.237, 0.056, 0.017, 0.124, 0.145, 0.143, 0.047, 0.022, 0.077, 0.166, 0.146, 0.066, 0.02, 0.091, 0.152, 0.144, 0.039, 0.02, 0.087, 0.238, 0.263, 0.207], "2025-09-28": [0.139, 0.124, 0.254, 0.175, 0.137, 0.017, 0.018, 0.09, 0.147, 0.127, 0.017, 0.017, 0.127, 0.148, 0.149, 0.035, 0.018, 0.086, 0.147, 0.145, 0.088, 0.099, 0.114, 0.249], "2025-09-29": [0.252, 0.219, 0.121, 0.046, 0.128, 0.147, 0.139, 0.021, 0.017, 0.097, 0.143, 0.123, 0.017, 0.018, 0.138, 0.142, 0.144, 0.019, 0.016, 0.104, 0.197, 0.243, 0.152, 0.103], "2025-09-30": [0.155, 0.239, 0.208, 0.067, 0.016, 0.057, 0.145, 0.148, 0.062, 0.017, 0.066, 0.144, 0.141, 0.078, 0.017, 0.053, 0.142, 0.139, 0.086, 0.015, 0.09, 0.262, 0.252, 0.238], "2025-10-01": [0.129, 0.123, 0.192, 0.148, 0.147, 0.089, 0.017, 0.03, 0.151, 0.144, 0.142, 0.031, 0.018, 0.081, 0.145, 0.142, 0.129, 0.017, 0.017, 0.106, 0.182, 0.247, 0.218, 0.102], "2025-10-02": [0.109, 0.207, 0.216, 0.148, 0.147, 0.038, 0.017, 0.038, 0.153, 0.151, 0.151, 0.022, 0.017, 0.085, 0.144, 0.142, 0.118, 0.017, 0.017, 0.117, 0.183, 0.242, 0.176, 0.119], "2025-10-03": [0.131, 0.258, 0.218, 0.149, 0.086, 0.018, 0.017, 0.143, 0.147, 0.143, 0.049, 0.017, 0.055, 0.146, 0.144, 0.143, 0.027, 0.017, 0.084, 0.145, 0.19, 0.251, 0.132, 0.105], "2025-10-04": [0.147, 0.237, 0.206, 0.142, 0.017, 0.017, 0.107, 0.145, 0.152, 0.092, 0.077, 0.103, 0.154, 0.151, 0.139, 0.017, 0.122, 0.207, 0.166, 0.187, 0.234, 0.291, 0.255, 0.253], "2025-10-05": [0.25, 0.247, 0.213, 0.146, 0.146, 0.124, 0.019, 0.042, 0.096, 0.149, 0.152, 0.154, 0.038, 0.018, 0.104, 0.148, 0.531, 0.55, 0.041, 0.017, 0.107, 0.271, 0.255, 0.26], "2025-10-06": [0.132, 0.121, 0.119, 0.151, 0.145, 0.143, 0.017, 0.026, 0.059, 0.147, 0.143, 0.061, 0.017, 0.04, 0.149, 0.143, 0.141, 0.017, 0.018, 0.084, 0.191, 0.259, 0.165, 0.133], "2025-10-07": [0.164, 0.255, 0.215, 0.139, 0.019, 0.019, 0.091, 0.155, 0.155, 0.05, 0.022, 0.057, 0.146, 0.145, 0.105, 0.017, 0.017, 0.131, 0.144, 0.138, 0.059, 0.118, 0.193, 0.238], "2025-10-08": [0.25, 0.193, 0.082, 0.018, 0.141, 0.147, 0.146, 0.048, 0.021, 0.068, 0.149, 0.142, 0.026, 0.018, 0.099, 0.146, 0.145, 0.082, 0.018, 0.026, 0.198, 0.238, 0.169, 0.118], "2025-10-09": [0.138, 0.252, 0.214, 0.149, 0.042, 0.019, 0.063, 0.164, 0.146, 0.077, 0.026, 0.031, 0.15, 0.146, 0.145, 0.032, 0.017, 0.08, 0.142, 0.143, 0.103, 0.13, 0.203, 0.246], "2025-10-10": [0.247, 0.162, 0.08, 0.066, 0.149, 0.146, 0.066, 0.03, 0.075, 0.146, 0.143, 0.069, 0.017, 0.068, 0.145, 0.142, 0.141, 0.031, 0.017, 0.09, 0.208, 0.261, 0.24, 0.109], "2025-10-11": [0.11, 0.208, 0.204, 0.143, 0.071, 0.017, 0.035, 0.151, 0.147, 0.11, 0.018, 0.111, 0.143, 0.082, 0.019, 0.054, 0.176, 0.164, 0.148, 0.118, 0.058, 0.117, 0.229, 0.249], "2025-10-12": [0.257, 0.222, 0.086, 0.02, 0.152, 0.156, 0.158, 0.064, 0.03, 0.055, 0.148, 0.144, 0.075, 0.226, 0.859, 0.396, 0.15, 0.148, 0.149, 0.146, 0.16, 0.133, 0.138, 0.255], "2025-10-13": [0.257, 0.255, 0.134, 0.02, 0.041, 0.16, 0.147, 0.135, 0.019, 0.02, 0.111, 0.144, 0.146, 0.08, 0.017, 0.042, 0.147, 0.145, 0.144, 0.028, 0.059, 0.196, 0.245, 0.241], "2025-10-14": [0.195, 0.121, 0.091, 0.155, 0.15, 0.149, 0.08, 0.03, 0.033, 0.157, 0.144, 0.135, 0.017, 0.017, 0.121, 0.143, 0.143, 0.09, 0.016, 0.028, 0.192, 0.247, 0.245, 0.168], "2025-10-15": [0.119, 0.135, 0.215, 0.147, 0.129, 0.018, 0.018, 0.141, 0.148, 0.137, 0.018, 0.017, 0.138, 0.146, 0.144, 0.079, 0.017, 0.048, 0.144, 0.143, 0.144, 0.117, 0.135, 0.242], "2025-10-16": [0.252, 0.206, 0.081, 0.038, 0.152, 0.148, 0.129, 0.03, 0.021, 0.135, 0.143, 0.072, 0.017, 0.085, 0.149, 0.145, 0.087, 0.017, 0.056, 0.142, 0.188, 0.136, 0.105, 0.217], "2025-10-17": [0.241, 0.243, 0.086, 0.018, 0.127, 0.147, 0.062, 0.031, 0.105, 0.145, 0.074, 0.017, 0.095, 0.146, 0.144, 0.11, 0.017, 0.03, 0.148, 0.142, 0.071, 0.189, 0.249, 0.157], "2025-10-18": [0.113, 0.249, 0.212, 0.023, 0.045, 0.147, 0.125, 0.023, 0.067, 0.147, 0.047, 0.024, 0.148, 0.134, 0.017, 0.067, 0.146, 0.177, 0.088, 0.02, 0.132, 0.262, 0.264, 0.184], "2025-10-19": [0.131, 0.209, 0.221, 0.124, 0.017, 0.039, 0.152, 0.146, 0.032, 0.018, 0.142, 0.153, 0.056, 0.0, 0.0, 0.079, 0.185, 0.183, 0.184, 0.184, 0.226, 0.203, 0.147, 0.15], "2025-10-20": [0.247, 0.249, 0.181, 0.017, 0.017, 0.143, 0.148, 0.086, 0.026, 0.062, 0.144, 0.09, 0.018, 0.072, 0.145, 0.125, 0.017, 0.032, 0.147, 0.132, 0.05, 0.112, 0.248, 0.245], "2025-10-21": [0.237, 0.123, 0.082, 0.151, 0.147, 0.148, 0.135, 0.029, 0.03, 0.103, 0.143, 0.111, 0.018, 0.017, 0.149, 0.142, 0.071, 0.018, 0.064, 0.143, 0.222, 0.106, 0.105, 0.235], "2025-10-22": [0.24, 0.237, 0.111, 0.017, 0.02, 0.152, 0.145, 0.123, 0.021, 0.021, 0.132, 0.141, 0.047, 0.017, 0.1, 0.144, 0.142, 0.037, 0.017, 0.1, 0.212, 0.205, 0.091, 0.1], "2025-10-23": [0.243, 0.237, 0.072, 0.019, 0.1, 0.147, 0.142, 0.024, 0.019, 0.135, 0.142, 0.08, 0.018, 0.067, 0.145, 0.1, 0.017, 0.054, 0.142, 0.06, 0.091, 0.216, 0.24, 0.179], "2025-10-24": [0.12, 0.179, 0.178, 0.148, 0.079, 0.025, 0.068, 0.145, 0.124, 0.021, 0.021, 0.15, 0.141, 0.037, 0.018, 0.115, 0.142, 0.1, 0.017, 0.045, 0.241, 0.26, 0.155, 0.116], "2025-10-25": [0.201, 0.247, 0.149, 0.018, 0.019, 0.149, 0.147, 0.099, 0.023, 0.018, 0.15, 0.118, 0.017, 0.018, 0.143, 0.144, 0.054, 0.017, 0.086, 0.143, 0.177, 0.126, 0.133, 0.256], "2025-10-26": [0.253, 1.901, 0.12, 0.145, 0.049, 0.017, 0.096, 0.145, 0.051, 0.02, 0.114, 0.145, 0.05, 0.019, 0.109, 0.147, 0.144, 0.022, 0.017, 0.188, 0.247, 0.14, 0.122, 0.221], "2025-10-27": [0.243, 0.066, 0.017, 0.109, 0.143, 0.024, 0.018, 0.137, 0.15, 0.027, 0.019, 0.143, 0.121, 0.018, 0.037, 0.144, 0.103, 0.017, 0.057, 0.217, 0.159, 0.123, 0.202, 0.231], "2025-10-28": [0.118, 0.068, 0.15, 0.067, 0.018, 0.116, 0.138, 0.023, 0.035, 0.147, 0.06, 0.017, 0.123, 0.144, 0.049, 0.018, 0.116, 0.138, 1.074, 0.241, 0.238, 0.235, 0.121, 0.685], "2025-10-29": [0.248, 0.17, 0.022, 0.019, 0.128, 0.144, 0.061, 0.028, 0.077, 0.14, 0.045, 0.017, 0.106, 0.141, 0.021, 0.018, 0.137, 0.139, 0.022, 0.093, 0.215, 0.331, 1.276, 2.113], "2025-10-30": [1.98, 1.492, 1.386, 1.432, 1.537, 1.512, 1.392, 1.447, 0.545, 0.087, 0.018, 0.075, 0.143, 0.08, 0.017, 0.075, 0.142, 0.069, 0.017, 0.161, 0.234, 0.247, 0.141, 0.117], "2025-10-31": [0.194, 0.171, 0.094, 0.018, 0.032, 0.151, 0.144, 0.064, 0.019, 0.061, 0.143, 0.039, 0.016, 0.115, 0.107, 0.017, 0.063, 0.141, 0.019, 0.489, 0.239, 0.132, 0.12, 0.234], "2025-11-01": [0.139, 0.048, 0.149, 0.049, 0.032, 0.148, 0.047, 0.037, 0.146, 0.033, 0.074, 0.162, 0.018, 0.085, 0.146, 0.025, 0.075, 0.146, 0.148, 0.226, 0.241, 0.248, 0.152, 0.123], "2025-11-02": [0.22, 0.159, 0.019, 0.055, 0.149, 0.037, 0.017, 0.149, 0.08, 0.022, 0.115, 0.097, 0.024, 0.102, 0.101, 0.022, 0.108, 0.094, 0.017, 0.206, 0.195, 0.13, 0.239, 0.189], "2025-11-03": [0.118, 0.16, 0.103, 0.018, 0.115, 0.097, 0.017, 0.131, 0.076, 0.02, 0.145, 0.04, 0.067, 0.123, 0.017, 0.118, 0.083, 0.02, 0.145, 0.109, 0.18, 0.205, 0.117, 0.232], "2025-11-04": [0.151, 0.093, 0.136, 0.017, 0.109, 0.095, 0.017, 0.158, 0.073, 0.051, 0.141, 0.025, 0.087, 0.112, 0.017, 0.126, 0.071, 0.04, 0.146, 0.128, 0.168, 0.237, 0.116, 0.184], "2025-11-05": [0.245, 0.049, 0.081, 0.148, 0.039, 0.061, 0.145, 0.044, 0.061, 0.147, 0.037, 0.052, 0.143, 0.059, 0.026, 0.142, 0.059, 0.026, 0.142, 0.656, 0.093, 0.237, 0.121, 0.109], "2025-11-06": [0.235, 0.083, 0.024, 0.148, 0.063, 0.016, 0.103, 0.142, 0.041, 0.05, 0.137, 0.047, 0.15, 0.109, 0.022, 0.132, 0.067, 0.036, 0.142, 0.094, 0.193, 0.43, 0.123, 0.234], "2025-11-07": [0.176, 0.058, 0.151, 0.148, 0.148, 0.147, 0.147, 0.152, 0.148, 0.098, 0.016, 0.025, 0.148, 0.144, 0.131, 0.017, 0.017, 0.152, 0.142, 0.105, 0.11, 0.247, 0.176, 0.113], "2025-11-08": [0.213, 0.14, 0.028, 0.15, 0.052, 0.05, 0.146, 0.018, 0.074, 0.121, 0.017, 0.102, 0.097, 0.017, 0.134, 0.089, 0.016, 0.142, 0.105, 0.096, 0.22, 0.184, 0.117, 0.235], "2025-11-09": [0.192, 0.04, 0.128, 0.146, 0.019, 0.068, 0.139, 0.017, 0.101, 0.12, 0.217, 0.126, 0.141, 0.024, 0.105, 0.148, 0.11, 0.076, 0.156, 0.149, 0.115, 0.251, 0.183, 0.115], "2025-11-10": [0.237, 0.115, 0.018, 0.137, 0.106, 0.018, 0.117, 0.139, 0.019, 0.092, 0.121, 0.016, 0.097, 0.129, 0.016, 0.095, 0.14, 0.021, 0.101, 0.21, 0.128, 0.209, 0.232, 0.116], "2025-11-11": [0.184, 0.169, 0.07, 0.018, 0.146, 0.145, 0.024, 0.062, 0.147, 0.077, 0.017, 0.137, 0.095, 0.017, 0.114, 0.105, 0.016, 0.109, 0.116, 0.087, 0.182, 0.24, 0.134, 0.121], "2025-11-12": [0.227, 0.105, 0.017, 0.139, 0.144, 0.048, 0.025, 0.154, 0.093, 0.017, 0.113, 0.103, 0.016, 0.115, 0.132, 0.016, 0.076, 0.14, 0.026, 0.129, 0.229, 0.099, 0.156, 0.227], "2025-11-13": [0.107, 0.11, 0.145, 0.036, 0.057, 0.146, 0.092, 0.026, 0.123, 0.103, 0.015, 0.106, 0.107, 0.016, 0.106, 0.102, 0.016, 0.114, 0.097, 0.087, 0.215, 0.239, 0.126, 0.141], "2025-11-14": [0.241, 0.124, 0.015, 0.104, 0.144, 0.028, 0.046, 0.15, 0.077, 0.016, 0.131, 0.093, 0.016, 0.109, 0.112, 0.014, 0.093, 0.113, 0.016, 0.156, 0.205, 0.109, 0.207, 0.214], "2025-11-15": [0.115, 0.12, 0.115, 0.014, 0.089, 0.117, 0.015, 0.095, 0.135, 0.015, 0.082, 0.113, 0.013, 0.097, 0.108, 0.032, 0.13, 0.12, 0.029, 0.224, 0.156, 0.103, 0.235, 0.159], "2025-11-16": [0.128, 0.172, 0.062, 0.024, 0.146, 0.052, 0.038, 0.141, 0.035, 0.068, 0.125, 0.016, 0.1, 0.141, 0.144, 0.113, 0.036, 0.145, 0.052, 0.142, 0.231, 0.235, 0.239, 0.248], "2025-11-17": [0.246, 0.169, 0.053, 0.04, 0.147, 0.036, 0.055, 0.157, 0.051, 0.018, 0.087, 0.141, 0.015, 0.061, 0.137, 0.015, 0.066, 0.123, 0.027, 0.21, 0.106, 0.151, 0.211, 0.114], "2025-11-18": [0.193, 0.113, 0.016, 0.138, 0.046, 0.051, 0.131, 0.021, 0.094, 0.083, 0.019, 0.144, 0.021, 0.091, 0.093, 0.016, 0.143, 0.026, 0.099, 0.178, 0.103, 0.226, 0.125, 0.17], "2025-11-19": [0.198, 0.04, 0.141, 0.061, 0.056, 0.136, 0.014, 0.109, 0.093, 0.015, 0.14, 0.029, 0.08, 0.08, 0.04, 0.127, 0.013, 0.114, 0.069, 0.124, 0.211, 0.097, 0.201, 0.13], "2025-11-20": [0.155, 0.145, 0.014, 0.118, 0.065, 0.041, 0.136, 0.034, 0.055, 0.141, 0.049, 0.058, 0.11, 0.015, 0.132, 0.035, 0.081, 0.081, 0.034, 0.18, 0.108, 0.203, 0.131, 0.152], "2025-11-21": [0.186, 0.051, 0.133, 0.017, 0.117, 0.044, 0.075, 0.085, 0.039, 0.113, 0.015, 0.132, 0.016, 0.113, 0.037, 0.086, 0.061, 0.064, 0.083, 0.116, 0.198, 0.112, 0.236, 0.115], "2025-11-22": [2.131, 1.14, 0.067, 0.09, 0.036, 0.119, 0.017, 0.124, 0.038, 0.075, 0.104, 0.087, 0.122, 0.041, 0.061, 0.109, 0.026, 0.109, 0.07, 0.088, 0.222, 0.118, 0.139, 0.207], "2025-11-23": [0.106, 0.112, 0.081, 0.016, 0.134, 0.045, 0.032, 0.154, 0.023, 0.066, 0.121, 0.015, 0.078, 0.107, 0.016, 0.099, 1.403, 0.802, 0.827, 0.8, 0.759, 0.598, 0.148, 0.106], "2025-11-24": [0.23, 0.074, 0.023, 0.144, 0.038, 0.035, 0.142, 0.037, 0.042, 0.138, 0.025, 0.049, 0.147, 0.015, 0.063, 0.123, 0.014, 0.099, 0.062, 0.074, 0.209, 0.123, 0.138, 0.195], "2025-11-25": [0.083, 0.1, 0.118, 0.016, 0.085, 0.102, 0.015, 0.113, 0.081, 0.016, 0.125, 0.056, 0.024, 0.145, 0.036, 0.073, 0.094, 0.023, 0.133, 0.067, 0.131, 0.19, 0.102, 0.135], "2025-11-26": [0.214, 0.041, 0.084, 0.099, 0.015, 0.102, 0.077, 0.028, 0.136, 0.057, 0.016, 0.143, 0.034, 0.057, 0.116, 0.016, 0.103, 0.072, 0.014, 0.173, 0.108, 0.114, 0.207, 0.089], "2025-11-27": [0.17, 0.138, 0.016, 0.091, 0.088, 0.016, 0.117, 0.078, 0.015, 0.129, 0.045, 0.02, 0.143, 0.035, 0.045, 0.126, 0.015, 0.072, 0.098, 0.079, 0.171, 0.161, 0.102, 1.075], "2025-11-28": [1.23, 1.065, 0.545, 0.039, 0.038, 0.138, 0.015, 0.07, 0.113, 0.016, 0.073, 0.105, 0.016, 0.091, 0.088, 0.016, 0.103, 0.062, 0.016, 0.17, 0.099, 0.097, 0.228, 0.518], "2025-11-29": [1.867, 0.998, 0.028, 0.028, 0.142, 0.027, 0.022, 0.143, 0.04, 0.022, 0.14, 0.03, 0.02, 1.514, 0.044, 0.084, 0.157, 0.081, 0.028, 0.175, 0.188, 0.101, 0.136, 0.223], "2025-11-30": [0.108, 0.049, 0.144, 0.052, 0.015, 0.104, 0.089, 0.014, 0.074, 0.15, 0.015, 0.068, 0.134, 0.015, 0.061, 0.131, 0.014, 0.05, 0.141, 0.096, 0.093, 0.228, 0.127, 0.11], "2025-12-01": [0.206, 0.105, 0.018, 0.085, 0.103, 0.015, 0.063, 0.137, 0.017, 0.015, 0.137, 0.043, 0.014, 0.113, 0.085, 0.015, 0.068, 0.134, 0.013, 0.105, 0.194, 0.095, 0.1, 1.569], "2025-12-02": [0.785, 0.039, 0.124, 0.083, 0.015, 0.088, 0.121, 0.022, 0.051, 0.139, 0.023, 0.024, 0.143, 0.045, 0.015, 0.128, 0.069, 0.014, 0.099, 0.14, 0.073, 0.138, 0.162, 0.077], "2025-12-03": [1.295, 0.14, 0.015, 0.042, 0.138, 0.022, 0.013, 0.136, 0.067, 0.026, 0.076, 0.104, 0.015, 0.051, 0.131, 0.014, 0.025, 0.139, 0.014, 0.072, 0.5, 1.43, 1.275, 0.214], "2025-12-04": [0.114, 0.036, 0.129, 0.055, 0.015, 0.103, 0.092, 0.02, 0.056, 0.136, 0.02, 0.013, 0.122, 0.066, 0.013, 0.076, 0.111, 0.013, 0.029, 0.195, 0.115, 0.093, 0.167, 0.285], "2025-12-05": [0.945, 0.075, 0.14, 0.023, 0.014, 0.119, 0.076, 0.022, 0.064, 0.131, 0.013, 0.013, 0.128, 0.071, 0.013, 0.076, 0.113, 0.013, 0.021, 0.219, 0.584, 0.424, 0.176, 0.197], "2025-12-06": [0.099, 0.035, 0.135, 0.119, 0.015, 0.014, 0.127, 0.127, 0.074, 0.022, 0.115, 0.109, 0.013, 0.013, 0.124, 0.118, 0.017, 0.013, 0.12, 0.178, 0.089, 0.101, 0.195, 0.225], "2025-12-07": [0.12, 0.032, 0.142, 0.091, 0.014, 0.034, 0.144, 0.065, 0.015, 0.07, 0.148, 0.014, 0.014, 0.133, 0.088, 0.016, 0.068, 0.14, 0.016, 0.105, 0.24, 0.18, 0.106, 0.17], "2025-12-08": [0.229, 0.041, 0.017, 0.144, 0.111, 0.016, 0.033, 0.147, 0.074, 0.018, 0.075, 0.141, 0.02, 0.016, 0.126, 0.115, 0.016, 0.023, 0.148, 0.167, 0.105, 0.132, 0.226, 0.227], "2025-12-09": [0.114, 0.041, 0.099, 0.142, 0.036, 0.016, 0.088, 0.149, 0.043, 0.019, 0.076, 0.136, 0.031, 0.015, 0.089, 0.135, 0.035, 0.015, 0.105, 0.197, 0.106, 0.106, 0.178, 0.225], "2025-12-10": [0.13, 0.041, 0.086, 0.141, 0.042, 0.016, 0.078, 0.146, 0.042, 0.021, 0.074, 0.138, 0.055, 0.016, 0.06, 0.135, 0.081, 0.017, 0.05, 0.218, 0.182, 0.111, 0.132, 0.22], "2025-12-11": [0.194, 0.039, 0.016, 0.147, 0.141, 0.04, 0.016, 0.087, 0.138, 0.103, 0.015, 0.015, 0.141, 0.139, 0.092, 0.016, 0.015, 0.137, 0.133, 0.13, 0.121, 0.156, 0.231, 0.236], "2025-12-12": [0.108, 0.039, 0.08, 0.142, 0.141, 0.018, 0.015, 0.083, 0.148, 0.1, 0.015, 0.014, 0.117, 0.136, 0.03, 0.015, 0.072, 0.138, 0.105, 0.094, 0.104, 0.199, 0.238, 0.146], "2025-12-13": [0.11, 0.068, 0.147, 0.14, 0.031, 0.016, 0.062, 0.14, 0.103, 0.015, 0.017, 0.111, 0.135, 0.043, 0.015, 0.143, 0.102, 0.014, 0.016, 0.217, 0.229, 0.125, 0.119, 0.192], "2025-12-14": [0.245, 0.136, 0.016, 0.017, 0.124, 0.14, 0.083, 0.016, 0.021, 0.146, 0.139, 0.041, 0.022, 0.056, 0.145, 0.113, 0.017, 0.017, 0.104, 0.218, 0.252, 1.268, 0.725, 0.235], "2025-12-15": [0.215, 0.042, 0.017, 0.101, 0.145, 0.06, 0.016, 0.033, 0.146, 0.101, 0.022, 0.016, 0.127, 0.133, 0.016, 0.014, 0.115, 0.132, 0.039, 0.109, 0.176, 0.227, 0.151, 1.157], "2025-12-16": [0.696, 0.163, 0.11, 0.014, 0.015, 0.1, 0.137, 0.071, 0.016, 0.019, 0.125, 0.135, 0.017, 0.014, 0.058, 0.136, 0.071, 0.014, 0.013, 0.203, 0.205, 0.12, 1.393, 1.213], "2025-12-17": [0.555, 0.073, 0.014, 0.037, 0.142, 0.086, 0.014, 0.03, 0.128, 0.134, 0.014, 0.013, 0.071, 0.137, 0.053, 0.013, 0.024, 0.138, 0.098, 0.096, 0.121, 1.12, 1.334, 1.115], "2025-12-18": [0.61, 0.089, 0.14, 0.077, 0.015, 0.015, 0.128, 0.144, 0.017, 0.015, 0.074, 0.131, 0.044, 0.014, 0.042, 0.133, 0.076, 0.014, 0.013, 0.2, 0.221, 0.118, 0.098, 0.148], "2025-12-19": [1.202, 1.095, 0.885, 0.575, 0.068, 0.139, 0.081, 0.02, 0.019, 0.103, 0.13, 0.027, 0.015, 0.037, 0.14, 0.097, 0.013, 0.013, 0.111, 0.255, 0.157, 0.125, 0.14, 0.23], "2025-12-20": [0.186, 0.041, 0.019, 0.117, 0.138, 0.033, 0.017, 0.042, 0.151, 0.117, 0.015, 0.013, 0.065, 0.133, 0.073, 0.013, 0.014, 0.115, 0.134, 0.12, 0.114, 0.111, 0.243, 0.465], "2025-12-21": [1.475, 0.041, 0.065, 0.141, 0.101, 0.015, 0.015, 0.07, 0.146, 0.081, 0.017, 0.013, 0.543, 1.5, 1.276, 1.167, 1.016, 0.116, 0.134, 0.142, 0.102, 0.108, 0.216, 0.223], "2025-12-22": [1.343, 0.039, 0.015, 0.129, 0.136, 0.024, 0.014, 0.02, 0.127, 0.14, 0.015, 0.014, 0.013, 0.134, 0.116, 0.013, 0.013, 0.041, 0.135, 0.163, 0.115, 1.046, 1.624, 1.461], "2025-12-23": [1.314, 0.145, 0.038, 0.141, 0.074, 0.014, 0.014, 0.128, 0.124, 0.018, 0.016, 0.051, 0.136, 0.057, 0.013, 0.014, 0.128, 0.101, 0.021, 0.08, 0.225, 0.187, 0.103, 0.11], "2025-12-24": [0.212, 0.158, 0.02, 0.014, 0.059, 0.136, 0.087, 0.015, 0.016, 0.1, 0.135, 0.037, 0.013, 0.023, 0.146, 0.13, 0.016, 0.015, 0.069, 0.227, 0.142, 0.126, 0.174, 0.248], "2025-12-25": [0.138, 0.054, 0.093, 0.137, 0.021, 0.02, 0.106, 0.099, 0.015, 0.024, 0.153, 0.055, 0.026, 0.061, 0.138, 0.045, 0.014, 0.118, 0.069, 0.097, 0.184, 0.212, 0.108, 0.148], "2025-12-26": [0.232, 0.043, 0.015, 0.131, 0.043, 0.014, 0.09, 0.088, 0.015, 0.047, 0.133, 0.015, 0.022, 0.118, 0.138, 0.13, 0.073, 0.016, 0.134, 0.094, 0.183, 0.184, 0.098, 1.724], "2025-12-27": [2.085, 1.528, 0.078, 0.015, 0.124, 0.048, 0.014, 0.11, 0.081, 0.052, 0.053, 0.18, 0.053, 0.019, 0.083, 0.145, 0.043, 0.018, 0.131, 0.207, 0.194, 0.128, 0.121, 0.226], "2025-12-28": [0.251, 0.084, 0.023, 0.018, 0.147, 0.101, 0.018, 0.017, 0.084, 0.14, 0.047, 0.109, 0.145, 0.142, 0.141, 0.07, 0.019, 0.065, 0.14, 0.113, 0.116, 0.135, 0.246, 0.194], "2025-12-29": [0.113, 0.045, 0.043, 0.149, 0.11, 0.019, 0.018, 0.028, 0.131, 0.13, 0.017, 0.017, 0.018, 0.104, 0.138, 0.04, 0.017, 0.017, 0.082, 0.213, 0.817, 0.704, 0.11, 0.129], "2025-12-30": [0.232, 0.143, 0.018, 0.019, 0.018, 0.12, 0.135, 0.053, 0.028, 0.017, 0.067, 0.134, 0.092, 0.018, 0.018, 0.018, 0.114, 0.134, 0.078, 0.102, 0.115, 0.119, 0.228, 0.225], "2025-12-31": [1.718, 1.953, 1.616, 1.781, 1.223, 0.143, 0.068, 0.029, 0.022, 0.031, 0.145, 0.134, 0.018, 0.018, 0.018, 0.093, 0.142, 0.088, 0.017, 0.092, 0.117, 0.252, 0.238, 0.122], "2026-01-01": [0.124, 0.059, 0.117, 0.155, 0.094, 0.035, 0.034, 0.043, 0.166, 0.151, 0.034, 0.033, 0.033, 0.105, 0.153, 0.094, 0.019, 0.019, 0.018, 0.218, 0.236, 0.138, 0.123, 0.349], "2026-01-02": [1.58, 0.166, 0.109, 0.018, 0.017, 0.018, 0.119, 0.143, 0.065, 0.018, 0.023, 0.064, 0.137, 0.137, 0.018, 0.019, 0.017, 0.119, 0.133, 0.764, 1.252, 1.345, 1.311, 1.536], "2026-01-03": [3.19, 1.532, 1.278, 1.264, 1.215, 1.381, 1.4, 1.343, 1.204, 1.287, 1.263, 1.314, 1.318, 1.413, 1.337, 1.165, 1.188, 1.289, 1.306, 1.403, 1.36, 1.263, 2.329, 2.486], "2026-01-04": [2.369, 1.323, 1.295, 1.202, 1.204, 1.204, 1.274, 1.355, 1.333, 1.206, 1.168, 1.216, 1.892, 2.438, 1.315, 1.245, 1.2, 1.149, 1.164, 1.359, 1.384, 1.314, 1.253, 1.288], "2026-01-05": [1.275, 1.341, 1.284, 1.279, 1.247, 1.203, 1.177, 1.329, 1.295, 1.247, 1.259, 1.246, 1.25, 1.33, 1.29, 1.201, 1.152, 1.134, 1.223, 1.434, 1.414, 1.248, 1.341, 3.354], "2026-01-06": [2.908, 1.324, 1.331, 1.188, 1.259, 1.305, 1.335, 1.374, 1.186, 1.262, 1.223, 1.451, 1.314, 1.269, 1.241, 1.279, 1.411, 1.255, 1.232, 1.312, 1.411, 1.405, 1.409, 2.273], "2026-01-07": [3.137, 3.028, 2.86, 2.731, 2.373, 1.27, 1.272, 1.209, 1.208, 1.223, 1.26, 1.196, 1.214, 1.252, 1.301, 1.22, 1.151, 1.109, 1.338, 1.327, 1.264, 1.296, 1.346, 2.443], "2026-01-08": [2.864, 1.223, 1.235, 1.306, 1.204, 1.189, 1.251, 1.375, 1.226, 1.151, 1.207, 1.298, 1.276, 1.177, 1.204, 1.286, 1.266, 1.184, 1.166, 1.356, 1.383, 1.303, 1.333, 1.382], "2026-01-09": [2.775, 2.635, 1.287, 1.294, 1.254, 1.208, 1.221, 1.372, 1.204, 1.174, 1.227, 1.347, 1.32, 1.187, 1.111, 1.237, 1.261, 1.272, 1.211, 1.214, 1.416, 1.366, 1.279, 1.231], "2026-01-10": [3.149, 1.612, 1.225, 1.176, 1.207, 1.329, 1.34, 1.265, 1.153, 1.173, 1.32, 1.381, 1.345, 1.192, 1.162, 1.192, 1.299, 1.353, 1.227, 1.368, 1.356, 1.89, 3.077, 2.691], "2026-01-11": [2.622, 2.031, 1.2, 1.19, 1.325, 1.325, 1.366, 1.277, 1.19, 1.155, 2.385, 2.45, 2.357, 1.607, 1.188, 1.204, 1.212, 1.368, 1.322, 1.23, 1.286, 1.406, 1.573, 2.68], "2026-01-12": [2.376, 1.329, 1.326, 1.324, 1.303, 1.243, 1.228, 1.333, 1.194, 1.199, 1.329, 1.332, 1.232, 1.17, 1.231, 1.29, 1.308, 1.086, 1.22, 1.241, 1.434, 1.461, 1.262, 2.296], "2026-01-13": [1.421, 1.337, 1.278, 1.179, 1.176, 1.205, 1.33, 1.344, 1.246, 1.14, 1.188, 1.232, 1.285, 1.258, 1.178, 1.167, 1.195, 1.252, 1.168, 1.189, 1.232, 2.117, 1.403, 1.375], "2026-01-14": [1.275, 1.179, 1.267, 1.332, 1.282, 1.173, 1.158, 1.255, 1.259, 1.223, 1.202, 1.187, 1.325, 1.284, 1.17, 1.205, 1.199, 1.315, 1.189, 1.302, 1.229, 1.381, 1.419, 1.744], "2026-01-15": [2.183, 1.325, 1.279, 1.167, 1.13, 1.152, 1.252, 1.286, 1.286, 1.171, 1.143, 1.159, 1.335, 1.371, 1.229, 1.184, 1.142, 1.194, 1.292, 1.234, 1.221, 1.313, 1.191, 1.315], "2026-01-16": [1.441, 1.238, 1.176, 1.175, 1.206, 1.366, 1.352, 1.219, 1.121, 1.181, 1.187, 1.234, 1.319, 1.298, 1.265, 1.186, 1.122, 1.24, 1.279, 1.319, 1.311, 2.059, 2.031, 1.306], "2026-01-17": [1.387, 1.32, 1.184, 1.245, 1.181, 1.233, 1.314, 1.301, 1.247, 1.152, 1.196, 1.295, 1.347, 1.335, 1.266, 1.148, 1.103, 1.166, 1.31, 1.36, 1.254, 1.284, 1.267, 1.354], "2026-01-18": [1.429, 1.335, 1.207, 1.208, 1.224, 1.281, 1.418, 1.358, 1.251, 1.265, 1.236, 1.193, 1.263, 1.332, 1.343, 1.202, 1.223, 1.325, 1.246, 1.417, 1.367, 1.349, 3.005, 2.912], "2026-01-19": [1.652, 1.271, 1.385, 1.367, 1.36, 1.257, 1.221, 1.228, 1.225, 1.314, 1.285, 1.278, 1.234, 1.287, 1.233, 1.207, 1.292, 1.333, 1.163, 1.293, 1.207, 1.354, 1.332, 3.223], "2026-01-20": [2.857, 1.2, 1.178, 1.236, 1.315, 1.326, 1.265, 1.157, 1.259, 1.125, 1.276, 1.225, 1.368, 1.174, 1.218, 1.184, 1.282, 1.325, 1.266, 1.257, 1.36, 2.978, 3.045, 2.924], "2026-01-21": [2.046, 1.417, 1.163, 1.299, 1.42, 1.3, 1.269, 1.254, 1.227, 1.289, 1.383, 1.27, 1.289, 1.188, 1.281, 1.335, 1.396, 1.234, 1.195, 1.3, 1.296, 1.875, 3.388, 3.209], "2026-01-22": [2.936, 1.44, 1.215, 1.371, 1.361, 1.318, 1.228, 1.198, 1.18, 1.311, 1.284, 1.239, 1.258, 1.205, 2.07, 2.913, 2.744, 2.597, 1.423, 1.162, 1.235, 1.272, 1.352, 1.31], "2026-01-23": [2.968, 1.748, 1.272, 1.266, 1.273, 1.344, 1.295, 1.267, 2.437, 1.104, 1.136, 1.217, 1.356, 1.26, 2.108, 2.857, 1.601, 1.124, 1.151, 1.316, 1.358, 1.356, 1.17, 1.188], "2026-01-24": [2.093, 3.149, 2.922, 1.321, 1.24, 1.191, 1.216, 1.189, 1.195, 1.402, 1.34, 1.223, 1.204, 1.265, 2.062, 2.151, 1.342, 1.282, 1.36, 1.235, 2.756, 3.037, 2.827, 2.683], "2026-01-25": [2.629, 2.606, 2.512, 2.429, 2.526, 2.456, 1.334, 1.318, 1.204, 1.212, 1.178, 1.183, 1.416, 1.354, 1.317, 1.242, 1.168, 1.181, 1.238, 1.347, 1.357, 1.901, 2.621, 2.47], "2026-01-26": [2.363, 1.958, 1.212, 1.265, 1.287, 1.26, 1.11, 1.132, 1.152, 1.298, 1.33, 1.285, 1.175, 1.129, 1.173, 1.096, 1.239, 1.29, 1.174, 1.201, 1.318, 1.256, 1.292, 1.369], "2026-01-27": [1.438, 2.639, 2.184, 1.749, 1.204, 1.181, 1.243, 1.292, 1.288, 1.259, 1.212, 1.116, 1.165, 1.225, 1.314, 1.319, 1.157, 1.143, 1.138, 1.235, 1.275, 1.377, 1.39, 1.251], "2026-01-28": [1.245, 1.2, 1.216, 1.313, 1.306, 1.279, 1.224, 1.148, 1.193, 1.172, 1.187, 1.323, 1.337, 1.286, 1.241, 1.222, 1.182, 1.156, 1.169, 1.384, 1.395, 1.357, 1.773, 2.476], "2026-01-29": [2.27, 2.016, 1.286, 1.082, 1.24, 1.313, 1.249, 1.133, 1.127, 1.126, 1.173, 1.233, 1.251, 1.305, 1.303, 1.223, 1.177, 1.144, 1.135, 1.237, 1.444, 1.446, 1.401, 2.083], "2026-01-30": [2.732, 2.384, 2.372, 2.298, 2.059, 1.165, 1.307, 1.364, 1.277, 1.241, 1.277, 1.218, 1.202, 1.191, 1.23, 1.27, 1.217, 1.165, 1.171, 1.221, 1.385, 1.378, 1.264, 1.345], "2026-01-31": [1.34, 1.403, 1.329, 1.213, 1.229, 1.272, 1.361, 1.286, 1.208, 1.229, 1.304, 1.286, 1.205, 1.184, 1.202, 1.329, 1.258, 1.14, 1.148, 1.305, 1.457, 1.415, 2.71, 2.914], "2026-02-01": [2.718, 2.676, 2.662, 2.49, 2.435, 2.452, 1.734, 1.354, 1.344, 1.202, 1.192, 1.339, 1.311, 1.36, 2.541, 2.334, 2.304, 2.377, 2.023, 1.485, 1.325, 2.116, 2.082, 1.947], "2026-02-02": [1.367, 1.306, 1.192, 1.179, 1.174, 1.283, 1.246, 1.274, 1.16, 1.114, 1.181, 1.259, 1.279, 1.204, 1.14, 1.139, 1.149, 1.196, 1.195, 1.152, 1.202, 1.268, 1.377, 1.633], "2026-02-03": [2.644, 1.28, 1.198, 1.345, 1.349, 1.226, 1.152, 1.139, 1.214, 1.32, 1.217, 1.132, 1.146, 1.205, 1.301, 1.275, 1.173, 1.189, 1.419, 1.309, 1.358, 1.236, 2.673, 2.698], "2026-02-04": [2.788, 2.426, 1.366, 1.361, 1.318, 1.251, 1.173, 1.224, 1.213, 1.349, 1.347, 1.276, 1.17, 1.143, 1.192, 1.207, 1.263, 1.279, 1.284, 1.213, 1.228, 1.211, 1.308, 2.036], "2026-02-05": [2.596, 1.227, 1.138, 1.166, 1.175, 1.298, 1.275, 1.263, 1.21, 1.161, 1.169, 1.251, 1.279, 1.29, 1.245, 1.153, 1.145, 1.178, 1.292, 1.316, 1.323, 1.363, 1.263, 2.629], "2026-02-06": [2.728, 1.397, 1.306, 1.237, 1.224, 1.207, 1.245, 1.329, 1.32, 1.212, 1.147, 1.147, 1.171, 1.288, 1.269, 1.271, 1.166, 1.174, 1.698, 2.109, 1.399, 1.762, 2.577, 1.503], "2026-02-07": [1.287, 1.326, 1.297, 1.295, 1.195, 1.262, 1.223, 1.305, 1.286, 1.373, 1.174, 1.201, 1.203, 1.283, 1.274, 1.351, 1.224, 1.085, 1.139, 1.264, 1.372, 1.341, 1.381, 1.375], "2026-02-08": [3.156, 1.375, 1.327, 1.318, 1.261, 1.257, 1.269, 1.267, 1.388, 1.264, 1.176, 1.194, 1.073, 1.321, 1.229, 1.23, 1.267, 1.169, 1.168, 1.361, 1.479, 1.469, 1.346, 1.287], "2026-02-09": [1.332, 1.264, 1.365, 1.365, 1.35, 1.257, 1.183, 1.163, 1.322, 1.255, 1.266, 1.207, 1.18, 1.161, 1.338, 1.277, 1.228, 1.208, 1.149, 1.397, 2.545, 2.335, 2.276, 2.164], "2026-02-10": [2.085, 1.96, 2.008, 1.65, 1.238, 1.159, 1.183, 1.182, 1.19, 1.222, 1.224, 1.189, 1.186, 1.16, 1.25, 1.215, 1.166, 0.985, 2.731, 3.329, 3.994, 3.292, 3.013, 3.152], "2026-02-11": [3.025, 2.964, 2.949, 3.152, 1.957, 2.066, 2.058, 2.178, 2.231, 2.143, 2.039, 1.909, 2.106, 2.009, 2.009, 2.11, 2.007, 2.213, 3.629, 2.292, 3.2, 3.32, 3.142, 2.886], "2026-02-12": [3.148, 3.003, 3.002, 2.847, 2.898, 2.723, 2.809, 2.731, 2.542, 2.665, 1.986, 1.925, 1.964, 2.159, 2.01, 2.062, 2.004, 1.934, 2.804, 2.275, 2.555, 2.269, 2.373, 3.585], "2026-02-13": [3.528, 3.616, 2.238, 2.135, 2.157, 2.234, 2.045, 2.06, 1.96, 2.085, 2.226, 2.046, 2.023, 2.066, 1.898, 1.903, 1.987, 2.109, 3.918, 2.277, 2.373, 2.181, 0.768, 0.786], "2026-02-14": [1.403, 1.126, 1.256, 0.503, 0.461, 0.458, 0.595, 0.581, 0.999, 0.355, 0.273, 0.246, 0.418, 0.914, 0.685, 0.849, 0.274, 0.318, 0.796, 2.61, 1.804, 1.102, 1.936, 1.981], "2026-02-15": [2.202, 1.34, 0.515, 0.981, 0.688, 0.448, 0.338, 0.314, 0.358, 0.454, 1.164, 0.599, 0.404, 0.386, 0.278, 0.267, 0.321, 0.49, 0.514, 0.808, 1.497, 2.681, 2.4, 3.161], "2026-02-16": [2.621, 2.026, 1.119, 1.273, 1.541, 1.986, 1.873, 1.293, 1.063, 1.149, 1.113, 1.07, 1.088, 1.105, 1.017, 0.979, 0.969, 1.044, 1.137, 1.232, 1.26, 1.254, 1.21, 1.079], "2026-02-17": [1.535, 3.496, 1.444, 1.458, 1.111, 1.108, 1.123, 1.121, 1.02, 0.804, 0.664, 0.36, 0.465, 0.537, 0.396, 0.4, 0.416, 0.216, 0.328, 0.525, 0.489, 0.486, 0.666, 2.029], "2026-02-18": [2.689, 3.408, 3.132, 2.562, 2.408, 2.523, 1.095, 1.076, 0.38, 0.332, 0.364, 0.347, 0.524, 0.504, 0.463, 0.486, 0.494, 0.659, 1.871, 1.032, 1.617, 2.463, 2.44, 2.416], "2026-02-19": [2.507, 1.338, 0.519, 0.463, 0.511, 0.662, 0.573, 0.826, 0.495, 0.293, 0.204, 0.236, 0.233, 0.202, 0.323, 0.359, 0.329, 0.393, 0.697, 1.163, 2.19, 1.947, 1.874, 1.784], "2026-02-20": [2.248, 2.355, 1.811, 1.809, 0.675, 0.281, 0.248, 0.357, 0.217, 0.253, 0.232, 0.338, 0.369, 0.349, 0.327, 0.349, 0.208, 0.239, 0.369, 0.899, 0.733, 2.266, 2.274, 2.494], "2026-02-21": [2.02, 1.254, 0.577, 0.673, 0.238, 0.271, 0.214, 0.629, 0.617, 0.591, 0.604, 1.146, 1.857, 1.978, 1.64, 1.073, 1.218, 1.37, 1.375, 1.289, 1.223, 1.146, 1.611, 2.641], "2026-02-22": [2.412, 2.131, 2.971, 2.987, 1.507, 1.087, 1.074, 0.987, 0.997, 2.421, 1.817, 2.295, 3.489, 1.996, 0.592, 1.031, 0.565, 1.389, 2.509, 0.984, 0.932, 0.944, 2.361, 2.49], "2026-02-23": [1.434, 0.524, 0.378, 0.422, 0.274, 0.243, 0.265, 0.311, 0.436, 0.324, 0.384, 0.386, 0.342, 0.351, 0.377, 0.2, 0.271, 0.221, 0.726, 1.269, 2.228, 2.685, 2.461, 1.996], "2026-02-24": [1.87, 0.952, 0.92, 0.874, 1.194, 0.964, 0.81, 1.468, 0.616, 0.748, 0.408, 0.299, 0.251, 0.243, 0.214, 0.267, 0.206, 2.025, 3.929, 2.354, 1.461, 0.828, 0.716, 0.877], "2026-02-25": [0.909, 0.911, 0.415, 0.542, 0.4, 0.435, 0.363, 0.436, 0.71, 0.232, 0.661, 0.231, 0.208, 0.329, 0.359, 0.328, 0.367, 0.317, 1.064, 0.582, 0.667, 0.526, 1.785, 2.224], "2026-02-26": [1.179, 0.859, 0.697, 0.496, 0.341, 0.199, 0.256, 0.371, 0.304, 0.247, 0.371, 0.372, 0.335, 0.353, 0.246, 0.214, 0.267, 0.227, 0.824, 0.488, 0.621, 0.599, 1.367, 2.398], "2026-02-27": [2.126, 0.767, 0.812, 0.303, 0.28, 0.347, 0.374, 0.542, 0.452, 0.38, 0.244, 0.24, 0.232, 0.241, 0.338, 0.359, 0.358, 0.334, 0.276, 0.47, 0.415, 0.523, 0.691, 2.677], "2026-02-28": [2.063, 1.462, 0.386, 0.787, 0.255, 0.205, 0.653, 0.439, 0.933, 0.805, 1.139, 1.061, 1.862, 1.174, 1.636, 1.671, 0.583, 1.049, 1.904, 0.479, 0.44, 0.551, 1.257, 1.525], "2026-03-01": [1.783, 1.447, 1.236, 1.377, 1.548, 1.497, 1.305, 0.273, 0.237, 1.291, 0.866, 0.284, 0.486, 0.481, 0.818, 0.814, 1.117, 0.444, 0.946, 0.777, 0.479, 0.559, 0.523, 0.662], "2026-03-02": [0.474, 0.393, 0.361, 0.203, 0.274, 0.511, 0.812, 0.85, 0.209, 0.374, 0.348, 0.318, 0.566, 0.219, 0.208, 0.246, 0.199, 0.269, 0.761, 0.834, 2.252, 2.515, 2.619, 3.952], "2026-03-03": [2.705, 1.598, 1.471, 1.465, 1.419, 1.592, 1.597, 1.458, 0.403, 0.274, 0.22, 0.217, 0.253, 0.226, 0.319, 0.36, 0.345, 0.354, 0.773, 0.732, 0.386, 0.474, 2.787, 3.346], "2026-03-04": [2.486, 2.169, 2.12, 1.769, 1.558, 1.535, 1.495, 0.937, 0.378, 0.225, 0.294, 0.383, 0.318, 0.412, 0.332, 0.333, 0.238, 0.253, 0.273, 1.425, 0.525, 0.631, 1.193, 4.323], "2026-03-05": [3.626, 2.009, 1.667, 1.806, 1.718, 1.553, 1.688, 1.812, 2.238, 1.918, 2.136, 1.701, 1.693, 1.542, 1.583, 1.704, 1.731, 1.764, 1.763, 2.933, 1.926, 1.846, 1.85, 3.624], "2026-03-06": [3.899, 3.695, 3.273, 2.849, 1.812, 1.638, 1.608, 1.538, 0.26, 0.222, 0.248, 0.272, 0.354, 0.359, 0.339, 0.262, 0.253, 0.36, 0.322, 0.685, 0.386, 1.154, 3.674, 4.236], "2026-03-07": [3.958, 2.433, 1.513, 1.746, 1.701, 1.696, 2.134, 1.629, 1.021, 0.423, 0.386, 0.409, 0.579, 0.691, 0.576, 0.51, 0.757, 0.467, 0.467, 0.413, 0.355, 0.364, 0.297, 0.625], "2026-03-08": [0.567, 0.716, 0.946, 1.767, 1.631, 1.749, 1.681, 1.738, 1.616, 0.385, 0.879, 0.698, 0.414, 0.394, 0.347, 0.392, 0.266, 0.24, 0.385, 0.439, 0.548, 0.537, 0.624, 2.131], "2026-03-09": [1.881, 1.112, 1.01, 1.05, 1.079, 1.002, 1.088, 1.022, 0.512, 0.421, 0.446, 0.466, 0.377, 0.25, 0.226, 0.204, 0.257, 0.211, 0.323, 0.403, 0.396, 0.432, 0.425, 0.264], "2026-03-10": [1.516, 1.55, 1.412, 1.086, 1.255, 1.069, 1.16, 0.952, 0.571, 0.632, 0.624, 0.43, 0.266, 0.629, 0.524, 0.453, 0.388, 0.261, 0.408, 1.049, 0.374, 1.231, 3.203, 3.278], "2026-03-11": [2.595, 1.541, 1.524, 0.893, 0.947, 0.847, 0.933, 0.946, 1.041, 0.917, 1.167, 0.896, 1.045, 1.022, 0.922, 1.118, 1.02, 0.827, 1.957, 1.393, 1.152, 1.139, 1.113, 2.47], "2026-03-12": [3.357, 2.024, 0.957, 1.148, 1.057, 0.897, 1.038, 0.775, 0.301, 0.249, 0.235, 0.205, 0.35, 0.358, 0.32, 0.387, 0.279, 0.241, 0.358, 0.548, 0.444, 0.547, 2.185, 2.551], "2026-03-13": [3.374, 3.305, 2.747, 2.443, 2.043, 0.76, 0.93, 0.931, 0.779, 0.638, 0.761, 0.494, 0.292, 0.464, 0.512, 0.569, 0.48, 0.419, 0.384, 0.39, 0.518, 1.031, 1.238, 3.08], "2026-03-14": [2.814, 2.204, 1.112, 1.279, 1.059, 1.084, 0.948, 0.824, 0.806, 0.438, 0.535, 3.538, 1.56, 2.328, 2.551, 1.607, 1.145, 0.316, 0.223, 0.504, 0.421, 0.528, 0.63, 0.571], "2026-03-15": [0.92, 1.899, 1.101, 1.336, 1.045, 1.112, 1.091, 1.116, 0.765, 0.423, 0.24, 0.263, 1.678, 0.841, 0.449, 0.886, 0.966, 0.673, 0.997, 1.501, 2.157, 0.737, 0.975, 1.416], "2026-03-16": [1.303, 1.177, 0.923, 0.97, 0.892, 0.94, 0.923, 0.853, 0.892, 0.411, 0.833, 0.344, 0.392, 0.26, 0.254, 0.255, 0.239, 0.275, 0.445, 0.598, 0.716, 0.639, 0.998, 2.239], "2026-03-17": [2.326, 2.848, 2.837, 1.878, 1.053, 0.945, 1.039, 1.024, 0.505, 0.48, 0.398, 0.244, 0.284, 0.222, 0.414, 0.317, 0.404, 0.343, 0.478, 0.421, 0.642, 0.499, 1.17, 1.928], "2026-03-18": [1.645, 1.543, 1.329, 1.394, 1.184, 1.364, 0.852, 0.695, 0.302, 0.247, 0.249, 0.259, 0.389, 0.318, 0.362, 0.35, 0.361, 0.254, 0.267, 0.821, 0.471, 0.533, 0.574, 1.141], "2026-03-19": [3.039, 3.011, 2.412, 2.236, 1.549, 0.83, 0.861, 0.778, 0.408, 0.414, 0.42, 0.353, 0.41, 0.329, 0.389, 0.208, 0.26, 0.201, 0.244, 0.306, 0.459, 0.826, 0.611, 1.997], "2026-03-20": [1.972, 1.251, 0.888, 0.816, 0.919, 0.784, 0.963, 0.745, 0.501, 0.306, 0.378, 0.377, 0.233, 0.242, 0.223, 0.258, 0.26, 0.403, 0.694, 0.801, 0.622, 0.47, 0.77, 2.053], "2026-03-21": [2.07, 1.875, 1.897, 1.215, 1.186, 1.031, 1.099, 1.068, 0.772, 0.486, 0.351, 0.258, 0.346, 0.75, 0.489, 0.83, 0.927, 0.627, 0.721, 0.494, 0.377, 0.334, 0.986, 1.112], "2026-03-22": [1.14, 0.814, 0.503, 0.479, 0.229, 0.288, 0.377, 0.377, 0.524, 0.436, 0.444, 0.373, 2.578, 0.638, 0.581, 0.955, 1.224, 0.957, 0.274, 0.498, 0.472, 0.526, 0.453, 0.694], "2026-03-23": [0.516, 0.317, 0.282, 0.23, 0.366, 0.414, 0.37, 0.56, 0.532, 0.46, 0.294, 0.365, 0.323, 0.363, 0.461, 0.495, 0.493, 0.491, 0.573, 1.302, 0.663, 0.471, 0.525, 0.512], "2026-03-24": [0.512, 0.389, 0.339, 0.368, 0.424, 0.383, 0.396, 0.452, 0.925, 0.953, 0.359, 0.366, 0.349, 0.422, 0.268, 0.287, 0.251, 0.355, 0.49, 1.028, 1.559, 0.656, 0.66, 0.594], "2026-03-25": [2.415, 2.461, 2.216, 1.98, 2.016, 2.078, 1.297, 0.674, 0.356, 0.329, 0.221, 0.272, 0.226, 0.282, 0.393, 0.384, 0.349, 0.39, 0.673, 1.049, 0.532, 0.52, 0.494, 0.573], "2026-03-26": [1.152, 0.74, 0.579, 0.345, 0.365, 0.235, 0.267, 0.378, 0.519, 0.484, 0.379, 0.468, 0.408, 0.378, 0.353, 0.466, 0.323, 0.397, 0.354, 0.487, 0.479, 0.713, 0.539, 0.474], "2026-03-27": [0.521, 0.385, 0.923, 0.888, 0.55, 0.423, 0.344, 0.611, 0.442, 0.294, 0.185, 0.296, 0.36, 0.415, 0.333, 0.404, 0.368, 0.401, 0.343, 0.762, 0.5, 0.55, 0.581, 0.8], "2026-03-28": [0.773, 0.683, 0.436, 0.34, 0.282, 0.23, 0.326, 0.449, 0.742, 0.973, 0.681, 1.48, 1.7, 1.289, 1.705, 1.823, 1.083, 0.673, 0.612, 0.622, 0.532, 0.583, 0.587, 0.557], "2026-03-29": [0.552, 0.0, 1.262, 0.87, 0.617, 0.294, 0.319, 0.295, 0.448, 0.647, 0.589, 0.472, 2.546, 1.303, 0.525, 0.861, 0.773, 1.017, 0.63, 0.905, 1.703, 1.132, 0.777, 0.752], "2026-03-30": [0.756, 0.663, 0.442, 0.343, 0.243, 0.31, 0.339, 0.807, 1.357, 0.792, 0.422, 0.307, 0.243, 0.26, 0.232, 0.301, 0.352, 0.418, 0.334, 0.776, 0.638, 0.573, 0.509, 0.92], "2026-03-31": [0.712, 0.914, 0.64, 0.335, 0.417, 0.334, 0.502, 1.444, 0.71, 0.27, 0.303, 0.411, 0.33, 0.422, 0.361, 0.423, 0.228, 0.567, 1.013, 0.463, 0.691, 0.669, 0.61, 1.882]}}, "battLife": [{"label": "4p+5kWh", "panels": 4, "batt": 5, "gain15": 1245, "gain10": 830, "cost": 3865, "net15": -2620, "marg": 83}, {"label": "4p+10kWh", "panels": 4, "batt": 10, "gain15": 1275, "gain10": 850, "cost": 7070, "net15": -5795, "marg": 85}, {"label": "6p+5kWh", "panels": 6, "batt": 5, "gain15": 1425, "gain10": 950, "cost": 3865, "net15": -2440, "marg": 95}, {"label": "6p+10kWh", "panels": 6, "batt": 10, "gain15": 1545, "gain10": 1030, "cost": 7070, "net15": -5525, "marg": 103}, {"label": "8p+5kWh", "panels": 8, "batt": 5, "gain15": 1515, "gain10": 1010, "cost": 3865, "net15": -2350, "marg": 101}, {"label": "8p+10kWh", "panels": 8, "batt": 10, "gain15": 1830, "gain10": 1220, "cost": 7070, "net15": -5240, "marg": 122}]};
+const ink='#1A1A2E', sun='#F5A623', sunDeep='#E8870B', green='#3A8C5F', grid='rgba(26,26,46,.08)', muted='#6B6452';
+function initCharts(){
+function mk(id){
+  const el=document.getElementById(id);
+  if(!el){ console.error('canvas '+id+' missing'); return null; }
+  try{ if(!el.getContext('2d')){ console.error('no 2d ctx '+id); return null; } }catch(e){ console.error(e); return null; }
+  return el;
+}
+function chart(id, cfg){ const el=mk(id); if(!el) return; try{ new Chart(el, cfg); }catch(e){ console.error('chart '+id, e); } }
+
+// --- DRILL-DOWN consumption chart (year -> month -> day) ---
+(function(){
+  if(!D.drill){ return; }
+  const MN=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const L1=D.drill.L1, L2=D.drill.L2, L3=D.drill.L3;
+  // color ramp blue(low)->orange(high) given value/maxRef
+  function col(v,maxRef){ const t=Math.max(0,Math.min(1,v/maxRef));
+    const r=Math.round(44+(232-44)*t), g=Math.round(110+(135-110)*t), b=Math.round(155+(11-155)*t);
+    return 'rgba('+r+','+g+','+b+',.78)'; }
+
+  let cur=null;            // chart instance
+  let view='year';         // 'year' | 'month' | 'day'
+  let monthIdx=0;          // index into L1 for current month
+  let dayIdx=0;            // index into days of current month
+
+  const elTitle=document.getElementById('drill-title');
+  const elBack=document.getElementById('drill-back');
+  const elPrev=document.getElementById('drill-prev');
+  const elNext=document.getElementById('drill-next');
+  const canvas=document.getElementById('chart-daily');
+  if(!canvas||!canvas.getContext){ return; }
+
+  function destroy(){ if(cur){ cur.destroy(); cur=null; } }
+
+  function render(){
+    destroy();
+    let cfg;
+    if(view==='year'){
+      elTitle.textContent='Ano · 12 meses';
+      elBack.disabled=true; elPrev.disabled=true; elNext.disabled=true;
+      const labels=L1.map(m=>m.label);
+      const vals=L1.map(m=>m.kwh);
+      const maxRef=Math.max.apply(null,vals);
+      cfg={type:'bar',
+        data:{labels,datasets:[{data:vals,backgroundColor:vals.map(v=>col(v,maxRef)),borderWidth:0,borderRadius:4}]},
+        options:{responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{ if(els.length){ monthIdx=els[0].index; view='month'; render(); } },
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>Math.round(c.parsed.y)+' kWh'}}},
+          scales:{x:{grid:{display:false},ticks:{maxRotation:45,minRotation:45,font:{size:11}}},
+            y:{title:{display:true,text:'kWh / mês'},grid:{color:grid},beginAtZero:true}}}};
+    } else if(view==='month'){
+      const mk=L1[monthIdx].key; const days=L2[mk];
+      elTitle.textContent=L1[monthIdx].label+' · '+days.length+' dias';
+      elBack.disabled=false; elPrev.disabled=monthIdx<=0; elNext.disabled=monthIdx>=L1.length-1;
+      const labels=days.map(d=>d.day);
+      const vals=days.map(d=>d.kwh);
+      const maxRef=Math.max.apply(null,vals);
+      cfg={type:'bar',
+        data:{labels,datasets:[{data:vals,backgroundColor:vals.map(v=>col(v,maxRef)),borderWidth:0,borderRadius:3}]},
+        options:{responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{ if(els.length){ dayIdx=els[0].index; view='day'; render(); } },
+          plugins:{legend:{display:false},tooltip:{callbacks:{
+            title:items=>'Dia '+days[items[0].dataIndex].day,
+            label:c=>c.parsed.y.toFixed(1)+' kWh'}}},
+          scales:{x:{grid:{display:false},title:{display:true,text:'dia do mês'},ticks:{font:{size:10}}},
+            y:{title:{display:true,text:'kWh / dia'},grid:{color:grid},beginAtZero:true}}}};
+    } else { // day
+      const mk=L1[monthIdx].key; const days=L2[mk]; const dd=days[dayIdx];
+      const hrs=L3[dd.date]||[];
+      elTitle.textContent=dd.day+' '+L1[monthIdx].label+' · 24h';
+      elBack.disabled=false; elPrev.disabled=(monthIdx<=0&&dayIdx<=0); elNext.disabled=(monthIdx>=L1.length-1&&dayIdx>=days.length-1);
+      const labels=hrs.map((_,h)=>h+'h');
+      const maxRef=Math.max.apply(null,hrs);
+      cfg={type:'bar',
+        data:{labels,datasets:[{data:hrs,backgroundColor:hrs.map(v=>col(v,maxRef||1)),borderWidth:0,borderRadius:2}]},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{callbacks:{
+            title:items=>items[0].label,
+            label:c=>c.parsed.y.toFixed(2)+' kWh'}}},
+          scales:{x:{grid:{display:false},title:{display:true,text:'hora'},ticks:{maxTicksLimit:12,font:{size:10}}},
+            y:{title:{display:true,text:'kWh / hora'},grid:{color:grid},beginAtZero:true}}}};
+    }
+    cur=new Chart(canvas,cfg);
+  }
+
+  elBack.addEventListener('click',()=>{ if(view==='day'){ view='month'; } else if(view==='month'){ view='year'; } render(); });
+  elPrev.addEventListener('click',()=>{
+    if(view==='month'){ if(monthIdx>0){ monthIdx--; render(); } }
+    else if(view==='day'){
+      if(dayIdx>0){ dayIdx--; }
+      else if(monthIdx>0){ monthIdx--; dayIdx=L2[L1[monthIdx].key].length-1; }
+      render();
+    }
+  });
+  elNext.addEventListener('click',()=>{
+    if(view==='month'){ if(monthIdx<L1.length-1){ monthIdx++; render(); } }
+    else if(view==='day'){
+      const days=L2[L1[monthIdx].key];
+      if(dayIdx<days.length-1){ dayIdx++; }
+      else if(monthIdx<L1.length-1){ monthIdx++; dayIdx=0; }
+      render();
+    }
+  });
+
+  render();
+})();
+
+// --- REAL monthly: consumption vs production vs self-consumed ---
+chart('chart-monthly',{
+  type:'bar',
+  data:{labels:D.month_labels,
+    datasets:[
+      {label:'Consumo real',data:D.month_consumption_real,backgroundColor:'rgba(26,26,46,.18)',borderColor:ink,borderWidth:1.5,borderRadius:4,order:2},
+      {label:'Produção solar (est.)',data:D.month_production_aligned,backgroundColor:sun,borderColor:sunDeep,borderWidth:1,borderRadius:4,order:2},
+      {label:'Autoconsumo aproveitado',data:D.self_by_month,backgroundColor:'rgba(58,140,95,.55)',borderColor:green,borderWidth:1,borderRadius:4,order:1}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:12}}},
+      tooltip:{mode:'index',intersect:false,callbacks:{label:c=>c.dataset.label+': '+Math.round(c.parsed.y)+' kWh'}}},
+    scales:{x:{grid:{display:false},ticks:{maxRotation:45,minRotation:45,font:{size:11}}},
+      y:{title:{display:true,text:'kWh / mês'},grid:{color:grid},beginAtZero:true}}}
+});
+
+// --- TARIFA: Galp fixo vs Ibelectra indexado ---
+(function(){
+  const C=D.compare; if(!C) return;
+  const labels=C.rows.map(r=>r.m);
+  chart('chart-tarifa',{
+    type:'bar',
+    data:{labels,
+      datasets:[
+        {label:'Galp (fixo, real)',data:C.rows.map(r=>r.galp),backgroundColor:'rgba(192,57,43,.75)',borderColor:'#C0392B',borderWidth:1,borderRadius:4},
+        {label:'Ibelectra Família (estim.)',data:C.rows.map(r=>r.ibel),backgroundColor:sun,borderColor:sunDeep,borderWidth:1,borderRadius:4}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:12}}},
+        tooltip:{mode:'index',intersect:false,callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+' €'}}},
+      scales:{x:{grid:{display:false},ticks:{maxRotation:45,minRotation:45,font:{size:11}}},
+        y:{title:{display:true,text:'€ / mês (energia, s/IVA)'},grid:{color:grid},beginAtZero:true}}}
+  });
+  const tb=document.getElementById('tarifa-rows');
+  if(tb) C.rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r.m}</td><td>${r.kwh} kWh</td><td>${r.omie_v}/${r.omie_fv}</td>`+
+      `<td>${r.galp.toFixed(2)} €</td><td>${r.ibel.toFixed(2)} €</td>`+
+      `<td><b style="color:#3A8C5F">+${r.poup.toFixed(2)} €</b></td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+// --- BATERIAS ---
+(function(){
+  const B=D.battery; if(!B) return;
+  const labels=B.map(r=>r.label.replace(' painéis',' pain.').replace(' (sem bat)',''));
+  chart('chart-batt',{
+    type:'bar',
+    data:{labels,
+      datasets:[
+        {label:'Investimento (€)',data:B.map(r=>r.invest),backgroundColor:'rgba(26,26,46,.20)',borderColor:ink,borderWidth:1,borderRadius:4,yAxisID:'y'},
+        {label:'Poupança/ano (€)',data:B.map(r=>r.saving),backgroundColor:sun,borderColor:sunDeep,borderWidth:1,borderRadius:4,yAxisID:'y'},
+        {label:'Retorno (anos)',data:B.map(r=>r.payback),type:'line',borderColor:'#C0392B',backgroundColor:'#C0392B',borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#C0392B',yAxisID:'y1'}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:11}}},
+        tooltip:{mode:'index',intersect:false,callbacks:{label:c=>{
+          if(c.dataset.label.includes('Retorno')) return 'Retorno: '+c.parsed.y.toFixed(1)+' anos';
+          return c.dataset.label+': '+Math.round(c.parsed.y)+' €';}}}},
+      scales:{
+        x:{grid:{display:false},ticks:{maxRotation:45,minRotation:45,font:{size:10}}},
+        y:{position:'left',title:{display:true,text:'€'},grid:{color:grid},beginAtZero:true},
+        y1:{position:'right',title:{display:true,text:'anos'},grid:{drawOnChartArea:false},beginAtZero:true,suggestedMax:32}
+      }}
+  });
+  const tb=document.getElementById('batt-rows');
+  if(tb) B.forEach(r=>{
+    const tr=document.createElement('tr');
+    const good = r.payback<=11;
+    tr.innerHTML=`<td><b>${r.label}</b></td><td>${r.invest} €</td><td>${r.coverage}%</td>`+
+      `<td>${r.saving} €</td>`+
+      `<td><b style="color:${good?'#3A8C5F':'#C0392B'}">${r.payback} anos</b></td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+// --- DIMENSIONAMENTO ---
+(function(){
+  const Z=D.sizing; if(!Z) return;
+  const labels=Z.map(r=>r.n+'p');
+  chart('chart-sizing',{
+    data:{labels,
+      datasets:[
+        {type:'bar',label:'Cobertura da fatura (%)',data:Z.map(r=>r.cov),backgroundColor:'rgba(245,166,35,.55)',borderColor:sunDeep,borderWidth:1,borderRadius:4,yAxisID:'y'},
+        {type:'bar',label:'Autoconsumo (% produção)',data:Z.map(r=>r.self_pct),backgroundColor:'rgba(58,140,95,.45)',borderColor:green,borderWidth:1,borderRadius:4,yAxisID:'y'},
+        {type:'line',label:'Poupança/ano (€)',data:Z.map(r=>r.sav),borderColor:ink,backgroundColor:ink,borderWidth:2.5,pointRadius:3,pointBackgroundColor:ink,yAxisID:'y1'}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:11}}},
+        tooltip:{mode:'index',intersect:false,
+          callbacks:{
+          title:function(items){ return Z[items[0].dataIndex].n+' painéis'; },
+          label:function(c){
+            if(c.dataset.label.indexOf('Poupança')>=0) return 'Poupança: '+Math.round(c.parsed.y)+' €/ano';
+            return c.dataset.label+': '+c.parsed.y+'%';
+          },
+          afterBody:function(items){
+            var r=Z[items[0].dataIndex];
+            return ['','Investimento: '+r.inv+' €','Payback: '+r.pb+' anos'+(r.n===8?'  ★':'')];
+          }
+        }}
+      },
+      scales:{
+        x:{grid:{display:false},title:{display:true,text:'número de painéis'}},
+        y:{position:'left',title:{display:true,text:'%'},grid:{color:grid},beginAtZero:true,suggestedMax:60},
+        y1:{position:'right',title:{display:true,text:'€/ano'},grid:{drawOnChartArea:false},beginAtZero:true}
+      }}
+  });
+  // fill payback table
+  const tb=document.getElementById('sizing-rows');
+  if(tb){
+    const best=Z.reduce((a,b)=>b.pb<a.pb?b:a);
+    Z.forEach(r=>{
+      const tr=document.createElement('tr');
+      const rec = r.n===8;
+      const good = r.pb<=10.5;
+      if(rec) tr.style.background='rgba(245,166,35,.12)';
+      tr.innerHTML=`<td><b>${r.n}${rec?' ★':''}</b></td><td>${(r.n*0.48).toFixed(2)} kWp</td>`+
+        `<td>${r.inv} €</td><td>${r.cov}%</td><td>${r.sav} €</td>`+
+        `<td><b style="color:${good?'#3A8C5F':'#C0392B'}">${r.pb} anos</b></td>`;
+      tb.appendChild(tr);
+    });
+  }
+})();
+// --- PAYBACK isolado ---
+(function(){
+  var Z=D.sizing; if(!Z) return;
+  chart('chart-payback',{
+    type:'line',
+    data:{labels:Z.map(function(r){return r.n+'p';}),
+      datasets:[{label:'Payback (anos)',data:Z.map(function(r){return r.pb;}),
+        borderColor:'#C0392B',backgroundColor:'rgba(192,57,43,.08)',borderWidth:2.5,
+        pointRadius:4,pointBackgroundColor:Z.map(function(r){return r.n===8?sun:'#C0392B';}),
+        pointBorderColor:Z.map(function(r){return r.n===8?sunDeep:'#C0392B';}),
+        pointBorderWidth:Z.map(function(r){return r.n===8?2:0;}),fill:true,tension:.2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{
+          title:function(items){return Z[items[0].dataIndex].n+' painéis'+(Z[items[0].dataIndex].n===8?'  ★':'');},
+          label:function(c){return 'Payback: '+c.parsed.y.toFixed(1)+' anos';},
+          afterBody:function(items){var r=Z[items[0].dataIndex];return ['Investimento: '+r.inv+' €','Poupança: '+r.sav+' €/ano'];}
+        }}},
+      scales:{x:{grid:{display:false},title:{display:true,text:'número de painéis'}},
+        y:{title:{display:true,text:'anos até recuperar'},grid:{color:grid},beginAtZero:true,suggestedMax:14}}}
+  });
+})();
+
+// --- BATERIA vida útil vs custo ---
+(function(){
+  var L=D.battLife; if(!L) return;
+  chart('chart-battlife',{
+    type:'bar',
+    data:{labels:L.map(function(r){return r.label;}),
+      datasets:[
+        {label:'Ganho em 15 anos (€)',data:L.map(function(r){return r.gain15;}),backgroundColor:'rgba(58,140,95,.6)',borderColor:green,borderWidth:1,borderRadius:4},
+        {label:'Custo da bateria (€)',data:L.map(function(r){return r.cost;}),backgroundColor:'rgba(26,26,46,.22)',borderColor:ink,borderWidth:1,borderRadius:4}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:11}}},
+        tooltip:{mode:'index',intersect:false,callbacks:{
+          label:function(c){return c.dataset.label+': '+Math.round(c.parsed.y)+' €';},
+          afterBody:function(items){var r=L[items[0].dataIndex];return ['Saldo final: '+(r.net15>=0?'+':'')+r.net15+' € (perde‑se '+Math.abs(r.net15)+' €)'];}
+        }}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},
+        y:{title:{display:true,text:'€'},grid:{color:grid},beginAtZero:true}}}
+  });
+})();
+} // end initCharts
+
+function initNav(){
+  const links=[...document.querySelectorAll('.nav a')];
+  const map={}; links.forEach(a=>map[a.dataset.sec]=a);
+  const secs=links.map(a=>document.getElementById(a.dataset.sec)).filter(Boolean);
+  const obs=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        links.forEach(l=>l.classList.remove('active'));
+        const a=map[e.target.id]; if(a){a.classList.add('active');
+          a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}
+      }
+    });
+  },{rootMargin:'-45% 0px -50% 0px',threshold:0});
+  secs.forEach(s=>obs.observe(s));
+}
+
+function showChartError(){
+  var msg='Não foi possível carregar a biblioteca de gráficos (Chart.js). Verifica a ligação à Internet e recarrega a página.';
+  var ids=['chart-daily','chart-monthly','chart-tarifa','chart-batt','chart-sizing','chart-payback','chart-battlife'];
+  ids.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&el.parentNode){
+      var d=document.createElement('div');
+      d.style.cssText='padding:24px;text-align:center;color:#6B6452;font-size:14px;line-height:1.5';
+      d.textContent=msg;
+      el.parentNode.replaceChild(d,el);
+    }
+  });
+}
+function boot(){
+  if(typeof Chart==='undefined'){ try{ showChartError(); }catch(e){} try{ initNav(); }catch(e){} return; }
+  Chart.defaults.font.family="'Space Grotesk', sans-serif";
+  Chart.defaults.color = muted;
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      try{ initCharts(); }catch(e){ console.error('initCharts:', e); }
+      try{ initNav(); }catch(e){ console.error('initNav:', e); }
+    });
+  });
+}
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', boot); }
+else { boot(); }
+</script>
+</body>
+</html>
